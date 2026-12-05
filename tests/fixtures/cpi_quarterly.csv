@@ -1,0 +1,11 @@
+STRUCTURE,STRUCTURE_ID,STRUCTURE_NAME,ACTION,MEASURE,Measure,INDEX,Index,TSEST,Adjustment Type,REGION,Region,FREQ,Frequency,TIME_PERIOD,Time Period,OBS_VALUE,Observation Value,UNIT_MEASURE,Unit of Measure,OBS_STATUS,Observation Status,DECIMALS,Decimals,OBS_COMMENT,Observation Comment,BASE_PERIOD,Reference Base Period
+DATAFLOW,ABS:CPI(2.0.0),Consumer Price Index (CPI),I,1,Index numbers,10001,All groups CPI,10,Original,50,Australia,Q,Quarterly,2025-Q3,,99.73,,IN,Index Numbers,,,,,,,25,Sep 2025 = 100.0
+DATAFLOW,ABS:CPI(2.0.0),Consumer Price Index (CPI),I,1,Index numbers,10001,All groups CPI,10,Original,50,Australia,Q,Quarterly,2025-Q4,,100.32,,IN,Index Numbers,,,,,,,25,Sep 2025 = 100.0
+DATAFLOW,ABS:CPI(2.0.0),Consumer Price Index (CPI),I,1,Index numbers,10001,All groups CPI,10,Original,50,Australia,Q,Quarterly,2026-Q1,,101.7,,IN,Index Numbers,,,,,,,25,Sep 2025 = 100.0
+DATAFLOW,ABS:CPI(2.0.0),Consumer Price Index (CPI),I,1,Index numbers,10001,All groups CPI,10,Original,50,Australia,Q,Quarterly,2026-Q2,,102.31,,IN,Index Numbers,,,,,,,25,Sep 2025 = 100.0
+DATAFLOW,ABS:CPI(2.0.0),Consumer Price Index (CPI),I,1,Index numbers,10001,All groups CPI,10,Original,50,Australia,Q,Quarterly,2026-Q3,,103.64,,IN,Index Numbers,,,,,,,25,Sep 2025 = 100.0
+DATAFLOW,ABS:CPI(2.0.0),Consumer Price Index (CPI),I,1,Index numbers,10001,All groups CPI,10,Original,1,Sydney,Q,Quarterly,2025-Q3,,99.91,,IN,Index Numbers,,,,,,,25,Sep 2025 = 100.0
+DATAFLOW,ABS:CPI(2.0.0),Consumer Price Index (CPI),I,1,Index numbers,10001,All groups CPI,10,Original,1,Sydney,Q,Quarterly,2025-Q4,,100.38,,IN,Index Numbers,,,,,,,25,Sep 2025 = 100.0
+DATAFLOW,ABS:CPI(2.0.0),Consumer Price Index (CPI),I,1,Index numbers,10001,All groups CPI,10,Original,1,Sydney,Q,Quarterly,2026-Q1,,101.81,,IN,Index Numbers,,,,,,,25,Sep 2025 = 100.0
+DATAFLOW,ABS:CPI(2.0.0),Consumer Price Index (CPI),I,1,Index numbers,10001,All groups CPI,10,Original,1,Sydney,Q,Quarterly,2026-Q2,,102.49,,IN,Index Numbers,,,,,,,25,Sep 2025 = 100.0
+DATAFLOW,ABS:CPI(2.0.0),Consumer Price Index (CPI),I,1,Index numbers,10001,All groups CPI,10,Original,1,Sydney,Q,Quarterly,2026-Q3,,103.71,,IN,Index Numbers,,,,,,,25,Sep 2025 = 100.0

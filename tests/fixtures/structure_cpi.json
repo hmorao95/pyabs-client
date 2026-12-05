@@ -1,0 +1,1313 @@
+{
+ "meta": {
+  "id": "IREF516311",
+  "test": false,
+  "schema": "https://raw.githubusercontent.com/sdmx-twg/sdmx-json/develop/structure-message/tools/schemas/2.0.0/sdmx-json-structure-schema.json",
+  "prepared": "2026-12-05T06:20:39Z",
+  "contentLanguages": [
+   "en"
+  ],
+  "sender": {
+   "id": "FusionRegistry"
+  }
+ },
+ "data": {
+  "codelists": [
+   {
+    "id": "CL_BASE_PERIOD",
+    "name": "Reference Base Period",
+    "names": {
+     "en": "Reference Base Period"
+    },
+    "version": "1.1.0",
+    "agencyID": "ABS",
+    "isExternalReference": false,
+    "isPartial": false,
+    "codes": [
+     {
+      "id": "1",
+      "name": "2001 = 100.0",
+      "names": {
+       "en": "2001 = 100.0"
+      }
+     },
+     {
+      "id": "2",
+      "name": "2002 = 100.0",
+      "names": {
+       "en": "2002 = 100.0"
+      }
+     },
+     {
+      "id": "3",
+      "name": "2003 = 100.0",
+      "names": {
+       "en": "2003 = 100.0"
+      }
+     },
+     {
+      "id": "4",
+      "name": "2004 = 100.0",
+      "names": {
+       "en": "2004 = 100.0"
+      }
+     },
+     {
+      "id": "5",
+      "name": "2005 = 100.0",
+      "names": {
+       "en": "2005 = 100.0"
+      }
+     },
+     {
+      "id": "6",
+      "name": "2006 = 100.0",
+      "names": {
+       "en": "2006 = 100.0"
+      }
+     },
+     {
+      "id": "7",
+      "name": "2007 = 100.0",
+      "names": {
+       "en": "2007 = 100.0"
+      }
+     },
+     {
+      "id": "8",
+      "name": "2008 = 100.0",
+      "names": {
+       "en": "2008 = 100.0"
+      }
+     }
+    ]
+   },
+   {
+    "id": "CL_CPI_INDEX",
+    "annotations": [
+     {
+      "type": "SOURCE",
+      "text": "https://www.abs.gov.au/statistics/detailed-methodology-information/concepts-sources-methods/consumer-price-index-concepts-sources-and-methods",
+      "texts": {
+       "en": "https://www.abs.gov.au/statistics/detailed-methodology-information/concepts-sources-methods/consumer-price-index-concepts-sources-and-methods"
+      }
+     }
+    ],
+    "name": "Consumer Price Index",
+    "names": {
+     "en": "Consumer Price Index"
+    },
+    "description": "List of goods and services included in a Consumer Price Index (CPI) - called item coverage, or the CPI basket. In concept, all consumer goods and services are within scope of the index.",
+    "descriptions": {
+     "en": "List of goods and services included in a Consumer Price Index (CPI) - called item coverage, or the CPI basket. In concept, all consumer goods and services are within scope of the index."
+    },
+    "version": "1.0.0",
+    "agencyID": "ABS",
+    "isExternalReference": false,
+    "isPartial": false,
+    "codes": [
+     {
+      "id": "10001",
+      "name": "All groups CPI",
+      "names": {
+       "en": "All groups CPI"
+      }
+     },
+     {
+      "id": "20001",
+      "name": "Food and non-alcoholic beverages",
+      "names": {
+       "en": "Food and non-alcoholic beverages"
+      },
+      "parent": "10001"
+     },
+     {
+      "id": "30001",
+      "name": "Dairy and related products",
+      "names": {
+       "en": "Dairy and related products"
+      },
+      "parent": "20001"
+     },
+     {
+      "id": "131181",
+      "name": "Garments",
+      "names": {
+       "en": "Garments"
+      },
+      "parent": "20002"
+     }
+    ]
+   },
+   {
+    "id": "CL_CPI_MEASURES",
+    "name": "CPI Measures",
+    "names": {
+     "en": "CPI Measures"
+    },
+    "version": "1.1.0",
+    "agencyID": "ABS",
+    "isExternalReference": false,
+    "isPartial": false,
+    "codes": [
+     {
+      "id": "1",
+      "name": "Index numbers",
+      "names": {
+       "en": "Index numbers"
+      }
+     },
+     {
+      "id": "2",
+      "name": "Percentage change from previous period",
+      "names": {
+       "en": "Percentage change from previous period"
+      }
+     },
+     {
+      "id": "3",
+      "name": "Percentage change from previous year",
+      "names": {
+       "en": "Percentage change from previous year"
+      }
+     }
+    ]
+   },
+   {
+    "id": "CL_CPI_REGION",
+    "name": "CPI Regions",
+    "names": {
+     "en": "CPI Regions"
+    },
+    "version": "1.1.0",
+    "agencyID": "ABS",
+    "isExternalReference": false,
+    "isPartial": false,
+    "codes": [
+     {
+      "id": "50",
+      "name": "Australia",
+      "names": {
+       "en": "Australia"
+      }
+     },
+     {
+      "id": "1",
+      "name": "Sydney",
+      "names": {
+       "en": "Sydney"
+      },
+      "parent": "50"
+     },
+     {
+      "id": "2",
+      "name": "Melbourne",
+      "names": {
+       "en": "Melbourne"
+      },
+      "parent": "50"
+     },
+     {
+      "id": "3",
+      "name": "Brisbane",
+      "names": {
+       "en": "Brisbane"
+      },
+      "parent": "50"
+     },
+     {
+      "id": "8",
+      "name": "Canberra",
+      "names": {
+       "en": "Canberra"
+      },
+      "parent": "50"
+     }
+    ]
+   },
+   {
+    "id": "CL_DECIMALS",
+    "name": "Decimals",
+    "names": {
+     "en": "Decimals"
+    },
+    "version": "1.0.0",
+    "agencyID": "ABS",
+    "isExternalReference": false,
+    "isPartial": false,
+    "codes": [
+     {
+      "id": "0",
+      "name": "Zero",
+      "names": {
+       "en": "Zero"
+      }
+     },
+     {
+      "id": "1",
+      "name": "One",
+      "names": {
+       "en": "One"
+      }
+     },
+     {
+      "id": "2",
+      "name": "Two",
+      "names": {
+       "en": "Two"
+      }
+     },
+     {
+      "id": "3",
+      "name": "Three",
+      "names": {
+       "en": "Three"
+      }
+     },
+     {
+      "id": "4",
+      "name": "Four",
+      "names": {
+       "en": "Four"
+      }
+     },
+     {
+      "id": "5",
+      "name": "Five",
+      "names": {
+       "en": "Five"
+      }
+     },
+     {
+      "id": "6",
+      "name": "Six",
+      "names": {
+       "en": "Six"
+      }
+     },
+     {
+      "id": "7",
+      "name": "Seven",
+      "names": {
+       "en": "Seven"
+      }
+     }
+    ]
+   },
+   {
+    "id": "CL_FREQ",
+    "name": "Frequency",
+    "names": {
+     "en": "Frequency"
+    },
+    "version": "1.0.0",
+    "agencyID": "ABS",
+    "isExternalReference": false,
+    "isPartial": false,
+    "codes": [
+     {
+      "id": "A",
+      "name": "Annual",
+      "names": {
+       "en": "Annual"
+      }
+     },
+     {
+      "id": "M",
+      "name": "Monthly",
+      "names": {
+       "en": "Monthly"
+      }
+     },
+     {
+      "id": "Q",
+      "name": "Quarterly",
+      "names": {
+       "en": "Quarterly"
+      }
+     }
+    ]
+   },
+   {
+    "id": "CL_OBS_STATUS",
+    "name": "Observation Status",
+    "names": {
+     "en": "Observation Status"
+    },
+    "version": "1.0.0",
+    "agencyID": "ABS",
+    "isExternalReference": false,
+    "isPartial": false,
+    "codes": [
+     {
+      "id": "k",
+      "name": "estimate",
+      "names": {
+       "en": "estimate"
+      }
+     },
+     {
+      "id": "l",
+      "name": "not elsewhere included",
+      "names": {
+       "en": "not elsewhere included"
+      }
+     },
+     {
+      "id": "m",
+      "name": "not recorded",
+      "names": {
+       "en": "not recorded"
+      }
+     },
+     {
+      "id": "n",
+      "name": "not available for publication but included in totals where applicable, unless otherwise indicated",
+      "names": {
+       "en": "not available for publication but included in totals where applicable, unless otherwise indicated"
+      }
+     },
+     {
+      "id": "o",
+      "name": "nil or rounded to zero, including null cells",
+      "names": {
+       "en": "nil or rounded to zero, including null cells"
+      }
+     },
+     {
+      "id": "p",
+      "name": "preliminary figure or series subject to revision",
+      "names": {
+       "en": "preliminary figure or series subject to revision"
+      }
+     },
+     {
+      "id": "q",
+      "name": "not available",
+      "names": {
+       "en": "not available"
+      }
+     },
+     {
+      "id": "r",
+      "name": "revised",
+      "names": {
+       "en": "revised"
+      }
+     }
+    ]
+   },
+   {
+    "id": "CL_TSEST",
+    "name": "Time Series Estimates",
+    "names": {
+     "en": "Time Series Estimates"
+    },
+    "version": "1.0.0",
+    "agencyID": "ABS",
+    "isExternalReference": false,
+    "isPartial": false,
+    "codes": [
+     {
+      "id": "10",
+      "name": "Original",
+      "names": {
+       "en": "Original"
+      }
+     },
+     {
+      "id": "20",
+      "name": "Seasonally Adjusted",
+      "names": {
+       "en": "Seasonally Adjusted"
+      }
+     },
+     {
+      "id": "30",
+      "name": "Trend",
+      "names": {
+       "en": "Trend"
+      }
+     },
+     {
+      "id": "40",
+      "name": "Sensitivity Upper",
+      "names": {
+       "en": "Sensitivity Upper"
+      }
+     },
+     {
+      "id": "50",
+      "name": "Sensitivity Lower",
+      "names": {
+       "en": "Sensitivity Lower"
+      }
+     }
+    ]
+   },
+   {
+    "id": "CL_UNIT_MEASURE",
+    "name": "Unit of Measure",
+    "names": {
+     "en": "Unit of Measure"
+    },
+    "version": "1.0.0",
+    "agencyID": "ABS",
+    "isExternalReference": false,
+    "isPartial": false,
+    "codes": [
+     {
+      "id": "AUD",
+      "name": "Australian Dollars",
+      "names": {
+       "en": "Australian Dollars"
+      }
+     },
+     {
+      "id": "PCT",
+      "name": "Percent",
+      "names": {
+       "en": "Percent"
+      }
+     },
+     {
+      "id": "IN",
+      "name": "Index Numbers",
+      "names": {
+       "en": "Index Numbers"
+      }
+     }
+    ]
+   }
+  ],
+  "conceptSchemes": [
+   {
+    "id": "CS_ATTRIBUTE",
+    "name": "Attribute Concepts",
+    "names": {
+     "en": "Attribute Concepts"
+    },
+    "version": "1.0.0",
+    "agencyID": "ABS",
+    "isExternalReference": false,
+    "isPartial": false,
+    "concepts": [
+     {
+      "id": "UNIT_MEASURE",
+      "name": "Unit of Measure",
+      "names": {
+       "en": "Unit of Measure"
+      }
+     },
+     {
+      "id": "UNIT_MULT",
+      "name": "Unit of Multiplier",
+      "names": {
+       "en": "Unit of Multiplier"
+      }
+     },
+     {
+      "id": "OBS_STATUS",
+      "name": "Observation Status",
+      "names": {
+       "en": "Observation Status"
+      }
+     },
+     {
+      "id": "OBS_COMMENT",
+      "name": "Observation Comment",
+      "names": {
+       "en": "Observation Comment"
+      }
+     },
+     {
+      "id": "REPYEAREND",
+      "name": "Reporting Year End Day",
+      "names": {
+       "en": "Reporting Year End Day"
+      }
+     },
+     {
+      "id": "BASE_PERIOD",
+      "name": "Reference Base Period",
+      "names": {
+       "en": "Reference Base Period"
+      }
+     }
+    ]
+   },
+   {
+    "id": "CS_COMMON",
+    "name": "Common Concepts",
+    "names": {
+     "en": "Common Concepts"
+    },
+    "version": "1.0.0",
+    "agencyID": "ABS",
+    "isExternalReference": false,
+    "isPartial": false,
+    "concepts": [
+     {
+      "id": "OBS_VALUE",
+      "name": "Observation Value",
+      "names": {
+       "en": "Observation Value"
+      }
+     },
+     {
+      "id": "TIME_PERIOD",
+      "name": "Time Period",
+      "names": {
+       "en": "Time Period"
+      }
+     },
+     {
+      "id": "FREQ",
+      "name": "Frequency",
+      "names": {
+       "en": "Frequency"
+      }
+     },
+     {
+      "id": "MEASURE",
+      "name": "Measure",
+      "names": {
+       "en": "Measure"
+      }
+     },
+     {
+      "id": "TSEST",
+      "name": "Adjustment Type",
+      "names": {
+       "en": "Adjustment Type"
+      }
+     }
+    ]
+   },
+   {
+    "id": "CS_DECIMALS",
+    "name": "Decimals Concepts",
+    "names": {
+     "en": "Decimals Concepts"
+    },
+    "version": "1.0.0",
+    "agencyID": "ABS",
+    "isExternalReference": false,
+    "isPartial": false,
+    "concepts": [
+     {
+      "id": "DECIMALS",
+      "name": "Decimals",
+      "names": {
+       "en": "Decimals"
+      }
+     }
+    ]
+   },
+   {
+    "id": "CS_GEOGRAPHY",
+    "name": "Geography Concepts",
+    "names": {
+     "en": "Geography Concepts"
+    },
+    "version": "1.0.0",
+    "agencyID": "ABS",
+    "isExternalReference": false,
+    "isPartial": false,
+    "concepts": [
+     {
+      "id": "REGION",
+      "name": "Region",
+      "names": {
+       "en": "Region"
+      }
+     },
+     {
+      "id": "REGION_ARR",
+      "name": "Region of Arrival",
+      "names": {
+       "en": "Region of Arrival"
+      },
+      "parent": "REGION"
+     },
+     {
+      "id": "REGION_DEP",
+      "name": "Region of Departure",
+      "names": {
+       "en": "Region of Departure"
+      },
+      "parent": "REGION"
+     },
+     {
+      "id": "REGION_TYPE",
+      "name": "Region Type",
+      "names": {
+       "en": "Region Type"
+      }
+     },
+     {
+      "id": "GEO_LEVEL",
+      "name": "Geography Level",
+      "names": {
+       "en": "Geography Level"
+      }
+     },
+     {
+      "id": "STATE",
+      "name": "State",
+      "names": {
+       "en": "State"
+      }
+     },
+     {
+      "id": "STATE_ORIGIN",
+      "name": "State of Origin",
+      "names": {
+       "en": "State of Origin"
+      },
+      "parent": "STATE"
+     },
+     {
+      "id": "STATE_DEST",
+      "name": "State of Destination",
+      "names": {
+       "en": "State of Destination"
+      },
+      "parent": "STATE"
+     },
+     {
+      "id": "STATE_ARR",
+      "name": "State of Arrival",
+      "names": {
+       "en": "State of Arrival"
+      },
+      "parent": "STATE"
+     },
+     {
+      "id": "STATE_DEP",
+      "name": "State of Departure",
+      "names": {
+       "en": "State of Departure"
+      },
+      "parent": "STATE"
+     },
+     {
+      "id": "STATE_TERR",
+      "name": "States and Territories",
+      "names": {
+       "en": "States and Territories"
+      }
+     },
+     {
+      "id": "COUNTRY",
+      "name": "Country",
+      "names": {
+       "en": "Country"
+      }
+     },
+     {
+      "id": "COUNTRY_ORIGIN",
+      "name": "Country of Origin",
+      "names": {
+       "en": "Country of Origin"
+      },
+      "parent": "COUNTRY"
+     },
+     {
+      "id": "COUNTRY_DEST",
+      "name": "Country of Destination",
+      "names": {
+       "en": "Country of Destination"
+      },
+      "parent": "COUNTRY"
+     },
+     {
+      "id": "COUNTRY_BIRTH",
+      "name": "Country of Birth",
+      "names": {
+       "en": "Country of Birth"
+      },
+      "parent": "COUNTRY"
+     },
+     {
+      "id": "COUNTRY_RESID",
+      "name": "Country of Stay/Residence",
+      "names": {
+       "en": "Country of Stay/Residence"
+      },
+      "parent": "COUNTRY"
+     },
+     {
+      "id": "FED",
+      "name": "Federal Electoral Division",
+      "names": {
+       "en": "Federal Electoral Division"
+      }
+     },
+     {
+      "id": "IND_REGION",
+      "name": "Indigenous Region",
+      "names": {
+       "en": "Indigenous Region"
+      }
+     },
+     {
+      "id": "LGA",
+      "name": "Local Government Area",
+      "names": {
+       "en": "Local Government Area"
+      }
+     },
+     {
+      "id": "LGA_2011",
+      "name": "Local Government Areas - 2011",
+      "names": {
+       "en": "Local Government Areas - 2011"
+      },
+      "parent": "LGA"
+     },
+     {
+      "id": "LGA_2016",
+      "name": "Local Government Areas - 2016",
+      "names": {
+       "en": "Local Government Areas - 2016"
+      },
+      "parent": "LGA"
+     },
+     {
+      "id": "POA",
+      "name": "Postal Area Code",
+      "names": {
+       "en": "Postal Area Code"
+      }
+     },
+     {
+      "id": "REMOTE",
+      "name": "Remoteness Area",
+      "names": {
+       "en": "Remoteness Area"
+      }
+     },
+     {
+      "id": "SA2",
+      "name": "Statistical Area Level 2 (SA2)",
+      "names": {
+       "en": "Statistical Area Level 2 (SA2)"
+      }
+     },
+     {
+      "id": "SSC",
+      "name": "State Suburb",
+      "names": {
+       "en": "State Suburb"
+      }
+     }
+    ]
+   },
+   {
+    "id": "CS_INDEX",
+    "name": "Index Concepts",
+    "names": {
+     "en": "Index Concepts"
+    },
+    "version": "1.0.0",
+    "agencyID": "ABS",
+    "isExternalReference": false,
+    "isPartial": false,
+    "concepts": [
+     {
+      "id": "INDEX",
+      "name": "Index",
+      "names": {
+       "en": "Index"
+      }
+     },
+     {
+      "id": "INDEX_TYPE",
+      "name": "Index Type",
+      "names": {
+       "en": "Index Type"
+      }
+     }
+    ]
+   }
+  ],
+  "dataStructures": [
+   {
+    "id": "CPI",
+    "name": "Consumer Price Index",
+    "names": {
+     "en": "Consumer Price Index"
+    },
+    "version": "2.0.0",
+    "agencyID": "ABS",
+    "isExternalReference": false,
+    "dataStructureComponents": {
+     "attributeList": {
+      "id": "AttributeDescriptor",
+      "attributes": [
+       {
+        "usage": "mandatory",
+        "attributeRelationship": {
+         "dimensions": [
+          "MEASURE"
+         ]
+        },
+        "id": "UNIT_MEASURE",
+        "localRepresentation": {
+         "enumeration": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=ABS:CL_UNIT_MEASURE(1.0.0)"
+        },
+        "conceptIdentity": "urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=ABS:CS_ATTRIBUTE(1.0.0).UNIT_MEASURE"
+       },
+       {
+        "usage": "optional",
+        "attributeRelationship": {
+         "observation": {}
+        },
+        "id": "OBS_STATUS",
+        "localRepresentation": {
+         "enumeration": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=ABS:CL_OBS_STATUS(1.0.0)"
+        },
+        "conceptIdentity": "urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=ABS:CS_ATTRIBUTE(1.0.0).OBS_STATUS"
+       },
+       {
+        "usage": "optional",
+        "attributeRelationship": {
+         "observation": {}
+        },
+        "id": "DECIMALS",
+        "localRepresentation": {
+         "enumeration": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=ABS:CL_DECIMALS(1.0.0)"
+        },
+        "conceptIdentity": "urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=ABS:CS_DECIMALS(1.0.0).DECIMALS"
+       },
+       {
+        "usage": "optional",
+        "attributeRelationship": {
+         "observation": {}
+        },
+        "id": "OBS_COMMENT",
+        "conceptIdentity": "urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=ABS:CS_ATTRIBUTE(1.0.0).OBS_COMMENT"
+       },
+       {
+        "usage": "optional",
+        "attributeRelationship": {
+         "dataflow": {}
+        },
+        "id": "BASE_PERIOD",
+        "localRepresentation": {
+         "enumeration": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=ABS:CL_BASE_PERIOD(1.1.0)"
+        },
+        "conceptIdentity": "urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=ABS:CS_ATTRIBUTE(1.0.0).BASE_PERIOD"
+       }
+      ]
+     },
+     "dimensionList": {
+      "id": "DimensionDescriptor",
+      "dimensions": [
+       {
+        "position": 1,
+        "type": "Dimension",
+        "id": "MEASURE",
+        "localRepresentation": {
+         "enumeration": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=ABS:CL_CPI_MEASURES(1.1.0)"
+        },
+        "conceptIdentity": "urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=ABS:CS_COMMON(1.0.0).MEASURE"
+       },
+       {
+        "position": 2,
+        "type": "Dimension",
+        "id": "INDEX",
+        "localRepresentation": {
+         "enumeration": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=ABS:CL_CPI_INDEX(1.0.0)"
+        },
+        "conceptIdentity": "urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=ABS:CS_INDEX(1.0.0).INDEX"
+       },
+       {
+        "position": 3,
+        "type": "Dimension",
+        "id": "TSEST",
+        "localRepresentation": {
+         "enumeration": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=ABS:CL_TSEST(1.0.0)"
+        },
+        "conceptIdentity": "urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=ABS:CS_COMMON(1.0.0).TSEST"
+       },
+       {
+        "position": 4,
+        "type": "Dimension",
+        "id": "REGION",
+        "localRepresentation": {
+         "enumeration": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=ABS:CL_CPI_REGION(1.1.0)"
+        },
+        "conceptIdentity": "urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=ABS:CS_GEOGRAPHY(1.0.0).REGION"
+       },
+       {
+        "position": 5,
+        "type": "Dimension",
+        "id": "FREQ",
+        "localRepresentation": {
+         "enumeration": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=ABS:CL_FREQ(1.0.0)"
+        },
+        "conceptIdentity": "urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=ABS:CS_COMMON(1.0.0).FREQ"
+       }
+      ],
+      "timeDimension": [
+       {
+        "position": 6,
+        "type": "TimeDimension",
+        "id": "TIME_PERIOD",
+        "localRepresentation": {
+         "format": {
+          "textType": "ObservationalTimePeriod"
+         }
+        },
+        "conceptIdentity": "urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=ABS:CS_COMMON(1.0.0).TIME_PERIOD"
+       }
+      ]
+     },
+     "measureList": {
+      "id": "MeasureDescriptor",
+      "measures": [
+       {
+        "usage": "optional",
+        "id": "OBS_VALUE",
+        "localRepresentation": {
+         "format": {
+          "textType": "Double"
+         }
+        },
+        "conceptIdentity": "urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=ABS:CS_COMMON(1.0.0).OBS_VALUE"
+       }
+      ]
+     }
+    }
+   }
+  ],
+  "dataflows": [
+   {
+    "id": "CPI",
+    "annotations": [
+     {
+      "type": "NonProductionDataflow",
+      "text": "true",
+      "texts": {
+       "en": "true"
+      }
+     },
+     {
+      "title": "TIME_PERIOD",
+      "type": "LAYOUT_COLUMN"
+     },
+     {
+      "title": "INDEX",
+      "type": "LAYOUT_ROW"
+     },
+     {
+      "title": "MEASURE,TSEST,REGION",
+      "type": "LAYOUT_ROW_SECTION"
+     },
+     {
+      "title": "MEASURE=3,REGION=50,FREQ=M,LASTNPERIODS=4",
+      "type": "DEFAULT"
+     },
+     {
+      "type": "EXT_RESOURCE",
+      "text": "Methodology|https://www.abs.gov.au/statistics/economy/price-indexes-and-inflation/consumer-price-index-australia/latest-release#methodology|https://www.abs.gov.au/ausstats/wmdata.nsf/activeimages/methodology/$File/methodology.png",
+      "texts": {
+       "en": "Methodology|https://www.abs.gov.au/statistics/economy/price-indexes-and-inflation/consumer-price-index-australia/latest-release#methodology|https://www.abs.gov.au/ausstats/wmdata.nsf/activeimages/methodology/$File/methodology.png"
+      }
+     }
+    ],
+    "name": "Consumer Price Index (CPI)",
+    "names": {
+     "en": "Consumer Price Index (CPI)"
+    },
+    "version": "2.0.0",
+    "agencyID": "ABS",
+    "isExternalReference": false,
+    "structure": "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=ABS:CPI(2.0.0)"
+   }
+  ],
+  "dataConstraints": [
+   {
+    "id": "CR_A_CPI",
+    "annotations": [
+     {
+      "title": "A",
+      "type": "ReleaseVersion"
+     },
+     {
+      "id": "obs_count",
+      "title": "361043",
+      "type": "sdmx_metrics"
+     }
+    ],
+    "name": "Availability (A) for CPI",
+    "names": {
+     "en": "Availability (A) for CPI"
+    },
+    "version": "2.0.0-draft",
+    "agencyID": "ABS",
+    "isExternalReference": false,
+    "validFrom": "2026-10-28T01:00:00",
+    "validTo": "2026-11-25T00:59:59",
+    "role": "Actual",
+    "constraintAttachment": {
+     "dataflows": [
+      "urn:sdmx:org.sdmx.infomodel.datastructure.Dataflow=ABS:CPI(2.0.0)"
+     ]
+    },
+    "cubeRegions": [
+     {
+      "include": true,
+      "keyValues": [
+       {
+        "id": "MEASURE",
+        "values": [
+         {
+          "value": "1"
+         },
+         {
+          "value": "4"
+         },
+         {
+          "value": "3"
+         },
+         {
+          "value": "5"
+         },
+         {
+          "value": "2"
+         },
+         {
+          "value": "6"
+         }
+        ]
+       },
+       {
+        "id": "INDEX",
+        "values": [
+         {
+          "value": "117127"
+         },
+         {
+          "value": "131188"
+         },
+         {
+          "value": "131181"
+         },
+         {
+          "value": "30024"
+         },
+         {
+          "value": "117101"
+         },
+         {
+          "value": "40073"
+         }
+        ]
+       },
+       {
+        "id": "TSEST",
+        "values": [
+         {
+          "value": "10"
+         },
+         {
+          "value": "20"
+         }
+        ]
+       },
+       {
+        "id": "REGION",
+        "values": [
+         {
+          "value": "50"
+         },
+         {
+          "value": "3"
+         },
+         {
+          "value": "2"
+         },
+         {
+          "value": "4"
+         },
+         {
+          "value": "8"
+         },
+         {
+          "value": "1"
+         }
+        ]
+       },
+       {
+        "id": "FREQ",
+        "values": [
+         {
+          "value": "Q"
+         },
+         {
+          "value": "M"
+         }
+        ]
+       },
+       {
+        "id": "TIME_PERIOD",
+        "timeRange": {
+         "startPeriod": {
+          "period": "1948-07-01T00:00:00",
+          "isInclusive": true
+         },
+         "endPeriod": {
+          "period": "2026-09-30T00:00:00",
+          "isInclusive": true
+         }
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "CR_B_CPI",
+    "annotations": [
+     {
+      "title": "B",
+      "type": "ReleaseVersion"
+     },
+     {
+      "id": "obs_count",
+      "title": "369098",
+      "type": "sdmx_metrics"
+     }
+    ],
+    "name": "Availability (B) for CPI",
+    "names": {
+     "en": "Availability (B) for CPI"
+    },
+    "version": "2.0.0-draft",
+    "agencyID": "ABS",
+    "isExternalReference": false,
+    "validFrom": "2026-11-25T01:00:00",
+    "role": "Actual",
+    "constraintAttachment": {
+     "dataflows": [
+      "urn:sdmx:org.sdmx.infomodel.datastructure.Dataflow=ABS:CPI(2.0.0)"
+     ]
+    },
+    "cubeRegions": [
+     {
+      "include": true,
+      "keyValues": [
+       {
+        "id": "MEASURE",
+        "values": [
+         {
+          "value": "1"
+         },
+         {
+          "value": "4"
+         },
+         {
+          "value": "3"
+         },
+         {
+          "value": "5"
+         },
+         {
+          "value": "2"
+         },
+         {
+          "value": "6"
+         }
+        ]
+       },
+       {
+        "id": "INDEX",
+        "values": [
+         {
+          "value": "117127"
+         },
+         {
+          "value": "131188"
+         },
+         {
+          "value": "131181"
+         },
+         {
+          "value": "30024"
+         },
+         {
+          "value": "117101"
+         },
+         {
+          "value": "40073"
+         }
+        ]
+       },
+       {
+        "id": "TSEST",
+        "values": [
+         {
+          "value": "10"
+         },
+         {
+          "value": "20"
+         }
+        ]
+       },
+       {
+        "id": "REGION",
+        "values": [
+         {
+          "value": "50"
+         },
+         {
+          "value": "3"
+         },
+         {
+          "value": "2"
+         },
+         {
+          "value": "4"
+         },
+         {
+          "value": "8"
+         },
+         {
+          "value": "1"
+         }
+        ]
+       },
+       {
+        "id": "FREQ",
+        "values": [
+         {
+          "value": "Q"
+         },
+         {
+          "value": "M"
+         }
+        ]
+       },
+       {
+        "id": "TIME_PERIOD",
+        "timeRange": {
+         "startPeriod": {
+          "period": "1948-07-01T00:00:00",
+          "isInclusive": true
+         },
+         "endPeriod": {
+          "period": "2026-10-31T00:00:00",
+          "isInclusive": true
+         }
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

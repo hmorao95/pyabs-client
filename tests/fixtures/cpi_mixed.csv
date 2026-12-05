@@ -1,0 +1,4 @@
+STRUCTURE,STRUCTURE_ID,STRUCTURE_NAME,ACTION,MEASURE,Measure,INDEX,Index,TSEST,Adjustment Type,REGION,Region,FREQ,Frequency,TIME_PERIOD,Time Period,OBS_VALUE,Observation Value,UNIT_MEASURE,Unit of Measure,UNIT_MULT,Unit of Multiplier,OBS_STATUS,Observation Status,DECIMALS,Decimals,OBS_COMMENT,Observation Comment,BASE_PERIOD,Reference Base Period
+DATAFLOW,ABS:CPI(2.0.0),Consumer Price Index (CPI),I,1,Index numbers,10001,All groups CPI,10,Original,50,Australia,M,Monthly,2026-05,,12.5,,AUD,Australian Dollars,6,Millions,p,"Preliminary, subject to revision",,,,,,
+DATAFLOW,ABS:CPI(2.0.0),Consumer Price Index (CPI),I,1,Index numbers,10001,All groups CPI,10,Original,50,Australia,M,Monthly,2026-04,,12.1,,AUD,Australian Dollars,6,Millions,,,,,,,,
+DATAFLOW,ABS:CPI(2.0.0),Consumer Price Index (CPI),I,1,Index numbers,10001,All groups CPI,10,Original,50,Australia,A,Annual,2025,,,,PCT,Percent,5,,,,,,,,,

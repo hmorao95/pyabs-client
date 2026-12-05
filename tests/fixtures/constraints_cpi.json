@@ -1,0 +1,310 @@
+{
+ "meta": {
+  "id": "IREF052009",
+  "test": false,
+  "schema": "https://raw.githubusercontent.com/sdmx-twg/sdmx-json/develop/structure-message/tools/schemas/2.0.0/sdmx-json-structure-schema.json",
+  "prepared": "2026-12-05T21:13:24Z",
+  "contentLanguages": [
+   "en"
+  ],
+  "sender": {
+   "id": "FusionRegistry"
+  }
+ },
+ "data": {
+  "dataflows": [
+   {
+    "id": "CPI",
+    "name": "Consumer Price Index (CPI)",
+    "names": {
+     "en": "Consumer Price Index (CPI)"
+    },
+    "version": "2.0.0",
+    "agencyID": "ABS",
+    "isExternalReference": false,
+    "structure": "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=ABS:CPI(2.0.0)"
+   }
+  ],
+  "dataConstraints": [
+   {
+    "id": "CR_A_CPI",
+    "annotations": [
+     {
+      "title": "A",
+      "type": "ReleaseVersion"
+     },
+     {
+      "id": "obs_count",
+      "title": "361043",
+      "type": "sdmx_metrics"
+     }
+    ],
+    "name": "Availability (A) for CPI",
+    "names": {
+     "en": "Availability (A) for CPI"
+    },
+    "version": "2.0.0-draft",
+    "agencyID": "ABS",
+    "isExternalReference": false,
+    "validFrom": "2026-10-28T01:00:00",
+    "validTo": "2026-11-25T00:59:59",
+    "role": "Actual",
+    "constraintAttachment": {
+     "dataflows": [
+      "urn:sdmx:org.sdmx.infomodel.datastructure.Dataflow=ABS:CPI(2.0.0)"
+     ]
+    },
+    "cubeRegions": [
+     {
+      "include": true,
+      "keyValues": [
+       {
+        "id": "MEASURE",
+        "values": [
+         {
+          "value": "1"
+         },
+         {
+          "value": "4"
+         },
+         {
+          "value": "3"
+         },
+         {
+          "value": "5"
+         },
+         {
+          "value": "2"
+         },
+         {
+          "value": "6"
+         }
+        ]
+       },
+       {
+        "id": "INDEX",
+        "values": [
+         {
+          "value": "117127"
+         },
+         {
+          "value": "131188"
+         },
+         {
+          "value": "131181"
+         },
+         {
+          "value": "30024"
+         },
+         {
+          "value": "117101"
+         },
+         {
+          "value": "40073"
+         }
+        ]
+       },
+       {
+        "id": "TSEST",
+        "values": [
+         {
+          "value": "10"
+         },
+         {
+          "value": "20"
+         }
+        ]
+       },
+       {
+        "id": "REGION",
+        "values": [
+         {
+          "value": "50"
+         },
+         {
+          "value": "3"
+         },
+         {
+          "value": "2"
+         },
+         {
+          "value": "4"
+         },
+         {
+          "value": "8"
+         },
+         {
+          "value": "1"
+         }
+        ]
+       },
+       {
+        "id": "FREQ",
+        "values": [
+         {
+          "value": "Q"
+         },
+         {
+          "value": "M"
+         }
+        ]
+       },
+       {
+        "id": "TIME_PERIOD",
+        "timeRange": {
+         "startPeriod": {
+          "period": "1948-07-01T00:00:00",
+          "isInclusive": true
+         },
+         "endPeriod": {
+          "period": "2026-09-30T00:00:00",
+          "isInclusive": true
+         }
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "CR_B_CPI",
+    "annotations": [
+     {
+      "title": "B",
+      "type": "ReleaseVersion"
+     },
+     {
+      "id": "obs_count",
+      "title": "369098",
+      "type": "sdmx_metrics"
+     }
+    ],
+    "name": "Availability (B) for CPI",
+    "names": {
+     "en": "Availability (B) for CPI"
+    },
+    "version": "2.0.0-draft",
+    "agencyID": "ABS",
+    "isExternalReference": false,
+    "validFrom": "2026-11-25T01:00:00",
+    "role": "Actual",
+    "constraintAttachment": {
+     "dataflows": [
+      "urn:sdmx:org.sdmx.infomodel.datastructure.Dataflow=ABS:CPI(2.0.0)"
+     ]
+    },
+    "cubeRegions": [
+     {
+      "include": true,
+      "keyValues": [
+       {
+        "id": "MEASURE",
+        "values": [
+         {
+          "value": "1"
+         },
+         {
+          "value": "4"
+         },
+         {
+          "value": "3"
+         },
+         {
+          "value": "5"
+         },
+         {
+          "value": "2"
+         },
+         {
+          "value": "6"
+         }
+        ]
+       },
+       {
+        "id": "INDEX",
+        "values": [
+         {
+          "value": "117127"
+         },
+         {
+          "value": "131188"
+         },
+         {
+          "value": "131181"
+         },
+         {
+          "value": "30024"
+         },
+         {
+          "value": "117101"
+         },
+         {
+          "value": "40073"
+         }
+        ]
+       },
+       {
+        "id": "TSEST",
+        "values": [
+         {
+          "value": "10"
+         },
+         {
+          "value": "20"
+         }
+        ]
+       },
+       {
+        "id": "REGION",
+        "values": [
+         {
+          "value": "50"
+         },
+         {
+          "value": "3"
+         },
+         {
+          "value": "2"
+         },
+         {
+          "value": "4"
+         },
+         {
+          "value": "8"
+         },
+         {
+          "value": "1"
+         }
+        ]
+       },
+       {
+        "id": "FREQ",
+        "values": [
+         {
+          "value": "Q"
+         },
+         {
+          "value": "M"
+         }
+        ]
+       },
+       {
+        "id": "TIME_PERIOD",
+        "timeRange": {
+         "startPeriod": {
+          "period": "1948-07-01T00:00:00",
+          "isInclusive": true
+         },
+         "endPeriod": {
+          "period": "2026-10-31T00:00:00",
+          "isInclusive": true
+         }
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

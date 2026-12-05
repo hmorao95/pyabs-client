@@ -1,0 +1,200 @@
+# Agent guide
+
+Instructions for AI coding agents working in this repository. Human contributors
+may find it useful too.
+
+## What this is
+
+`abs-api` is a small, typed Python wrapper for the Australian Bureau of
+Statistics (ABS) Data API, a beta SDMX 2.1 REST web service
+(`https://data.api.abs.gov.au/rest`). The import package is `pyabs`. It
+mirrors the design of [`oecd-api`](https://github.com/hmorao95/oecd-api)
+(another SDMX wrapper, whose SDMX-CSV reader this one shares): one client
+class (`ABS`), typed pandas DataFrames with an opt-in tidy shape and polars
+output, CSV/Excel/Parquet/JSON export, incremental CSV updates and a
+python-fire CLI. There is no response cache.
+
+Layout:
+
+- `src/pyabs/`: the package (`core.py` is the whole implementation;
+  `__init__.py` re-exports; `__main__.py` enables `python -m`).
+- `tests/`: network-mocked pytest suite, plus one test marked `live`.
+  `tests/fixtures/` holds small ABS answers, trimmed, and two adapted files
+  (see its `NOTICE.md`; ABS material is CC BY 4.0).
+- `docs/`: Sphinx site (the Docs workflow builds it; Pages deploys only once
+  the repo is public).
+- `outputs/`: default destination for CLI extracts (contents gitignored).
+
+Shared plumbing comes from [`wrapkit`](https://github.com/hmorao95/wrapkit),
+pinned by git tag in `pyproject.toml`: the package logger and CLI log
+handlers; retries, the throttle and the User-Agent; the tidy frame and
+polars conversion; the incremental helpers; the file writer, the Fire
+helpers and the `main()` runner. Fix shared bugs there, release a tag, then
+bump the pin here.
+
+What stays here: the period-label parser, dataflow-reference and key
+handling (with the 5,000-character check), the SDMX-JSON structure and
+constraint parsers, the SDMX-CSV reader (`_columns`, `_typed`), the wide and
+tidy reshapes and unit label, the look-back update, the ABS error handling
+(gateway 403, 500/504 on big queries, 429) and the CLI.
+
+## Setup
+
+```bash
+uv sync
+uv run abs-api --help
+```
+
+No API key is needed, and the test suite needs no network.
+
+## Quality gate (must pass before every commit)
+
+CI runs exactly these; run them locally first:
+
+```bash
+uv run ruff check .
+uv run ruff format --check .
+uv run codespell src tests README.md CHANGELOG.md
+uv run deptry src
+uv run interrogate -c pyproject.toml src tests         # docstring coverage >= 95%
+uv run mypy                                             # strict
+uv run ty check
+uv run pytest                                           # also checks pyproject == CITATION == README
+uv run --group docs sphinx-build -W --keep-going -b html docs docs/_build/html
+```
+
+`uv run pytest` also enforces test coverage >= 95% (`fail_under` in
+`[tool.coverage.report]`). CI runs the checks on Python 3.10 and the docs
+build on 3.12.
+
+`uv run pytest -m live` runs one smoke test against the real API (one
+request); CI does not.
+
+Do not weaken the gate to make it pass. Fix the code, or if a rule is genuinely
+wrong for a case, add a narrowly-scoped ignore with a comment explaining why.
+
+`.python-version` pins the local environment to Python 3.12, the oldest version
+that reads `.pth` files as UTF-8. On Windows, 3.10 and 3.11 read them in the
+ANSI code page, so the editable install breaks when the clone's path has
+non-ASCII characters and `import pyabs` fails. The supported floor is still
+3.10: CI runs the checks there by setting `UV_PYTHON` for the job. Keep that
+variable. To test 3.10 or 3.11 locally, use a separate environment with `src`
+on the path, e.g.
+`UV_PROJECT_ENVIRONMENT=$LOCALAPPDATA/Temp/abs-api310 PYTHONPATH=src uv run -p 3.10 pytest`.
+
+## The API, as found
+
+Checked live on 5 December 2026 with about twenty small, sequential
+requests.
+
+### Limits and terms
+
+- **No published request rate.** The user guide's troubleshooting page
+  (read 2026-12-05) states a 30 s maximum response time (HTTP 504 "Endpoint
+  request timed out"), a 10 MB maximum response (HTTP 504 or 500) and a
+  5,000-character maximum dataKey (HTTP 400).
+- `ABS_LIMIT = RateLimit(requests_per_second=1)` with throttle key
+  `data.api.abs.gov.au`, a conservative choice (wrapkit README rule for
+  providers without a published number). Keep every request behind it.
+- Keys over `MAX_KEY_LENGTH` (5,000) are refused client-side. A 500/504 on a
+  data path is retried once (`max_retries=1` by default), then raises
+  `QueryTooLargeError` with advice to narrow the key or period. There is no
+  automatic splitting, by design (see the README). `all` logs a warning.
+- No API key since 29 November 2024 (register of interest only).
+- The gateway (API Gateway behind CloudFront) answers **403** without a
+  User-Agent: "Missing Authentication Token" or a CloudFront "Request
+  blocked" HTML page. The client always sends one (and `Accept-Encoding:
+  gzip`); `_is_blocked` turns that 403 into `BlockedError`.
+- Beta: availability is not guaranteed and the service may change.
+- Data: CC BY 4.0 with exceptions (Coat of Arms, ABS logo, trade marks,
+  microdata, third-party content, sub-brands and artwork); see the README.
+
+### Endpoints
+
+- **Dataflow list:** `dataflow/ABS` with Accept
+  `application/vnd.sdmx.structure+json` (SDMX-JSON 2.0, from Fusion
+  Registry): 1,228 dataflows; `detail=allstubs` is 46 kB gzipped. Every
+  dataflow belongs to the agency `ABS`, so a bare id needs no lookup.
+- **Structure:** `dataflow/ABS/{id}/latest?references=all` (33 kB gzipped
+  for CPI) brings the dataflow, its DSD, concept schemes, code lists and two
+  "actual" data constraints, `CR_A_{id}` and `CR_B_{id}` (release slots),
+  each with `validFrom`, `validTo` once replaced, the `obs_count`
+  annotation, codes with data and the time range. `_current_constraint`
+  picks the one in force (started, not ended; else the latest to start).
+  `validFrom` has no zone; it is read as UTC.
+- **Constraints only:** `dataflow/ABS/{id}/latest?references=contentconstraint`
+  (3 kB). `contentconstraint/ABS/CR_A_CPI` works too, but cannot tell which
+  slot is current. `actualconstraint/...` answers 500 (an HTML page).
+- **`availableconstraint/{ABS,ID}/{key}`** works (tested live): an
+  autogenerated "Actual" constraint (`agencyID` SDMX, id `CC`) with
+  `obs_count`, codes and time range for that key, no `validFrom`.
+- **Dimensions:** `dataStructureComponents.dimensionList.dimensions` with
+  `position`; code lists and concepts are URNs
+  (`urn:...Codelist=ABS:CL_FREQ(1.0.0)`, `...Concept=ABS:CS_COMMON(1.0.0).FREQ`).
+  CPI: MEASURE, INDEX, TSEST, REGION, FREQ.
+- **Data:** `data/ABS,{id}[,{version}]/{key}`; `all` for everything. Keys
+  need exactly one part per dimension.
+  - `format=csvfilewithlabels` is SDMX-CSV 2.0 (as at the OECD):
+    `STRUCTURE`, `STRUCTURE_ID`, `STRUCTURE_NAME`, `ACTION`, then every
+    component followed by its label column.
+  - `format=csvfile` (and `format=csv`) is SDMX-CSV 1.0: `DATAFLOW`, then
+    the components. Accept `application/vnd.sdmx.data+csv;labels=both` gives
+    `CODE: Label` cells, harder to parse; not used.
+  - `lastNObservations` works; rows come newest first, so the client sorts.
+  - `detail` and `dimensionAtObservation` are not exposed: the flat CSV
+    has no observation dimension, and the client always wants observations.
+
+### Errors (plain text bodies)
+
+- **404 `NoRecordsFound`:** nothing matches the key. Empty frame.
+- **403 `Not enough key values in query, expecting 5 got 2`:** wrong number
+  of key parts. Not a block.
+- **404 `Could not find Dataflow and/or DSD related with this data request`:**
+  unknown dataflow (data). **404 `No Results Found`:** unknown structure.
+- **429:** not seen. Never retried.
+
+## Conventions
+
+- **Docstrings**: Google style with typed `Args:` / `Returns:` / `Raises:`;
+  `interrogate` and the ruff `D`/`DOC` rules enforce this.
+- **Typing**: `mypy --strict` and `ty` must pass; annotate everything.
+- **Exceptions**: assign the message to a `msg` variable, then `raise` (ruff
+  `EM`). Service errors are `ABSError` (a `RuntimeError`).
+- **HTTP**: every request goes through the single `ABS._request` choke
+  point. It handles the throttle, retries, headers, decoding, "no records"
+  (`missing_ok`), gateway blocks, oversized queries and error messages. Tests
+  mock that method (or put a fake session underneath); never hit the network
+  in the default test run.
+- **No caching**: never store API answers on disk; do not add a response
+  cache. The only memos are in-memory, per client: the dataflow list and the
+  structures.
+- **Imports**: this package never imports fire directly; wrapkit's CLI helpers
+  import it lazily.
+
+## Tests
+
+- Feed the fake service in `tests/test_pyabs.py` (`FakeAbs.request`, which
+  routes paths to fixtures and treats unknown data paths as "no records"; it
+  ignores `startPeriod`, so assert on the parameters sent) by monkeypatching
+  `ABS._request` (the `client` fixture), or pass a `FakeSession`.
+- `tests/conftest.py` records wrapkit's sleeps and clears the shared throttle
+  state, so the spacing costs nothing in tests.
+- New fixtures: keep them small, credit the ABS and list them in
+  `tests/fixtures/NOTICE.md`, saying whether they were trimmed or adapted.
+- CLI tests drive fire directly: `fire.Fire(core._Cli, command=[...])`.
+- Add tests for every new behavior; keep coverage healthy.
+
+## Git and releases
+
+- Work on a branch (`feature/…`, `fix/…`, `chore/…`), open a PR, and squash-merge
+  once CI is green.
+- **Commit as the repo owner.** Do not skip hooks or bypass signing.
+- **Releasing** (SemVer):
+  1. Move the `[Unreleased]` changelog items under a new version.
+  2. Bump the version in `pyproject.toml`, `CITATION.cff`, the README
+     citation and `uv.lock` (`uv lock`).
+  3. Commit, push and wait for CI.
+  4. Run `git tag -a vX.Y.Z` and `gh release create vX.Y.Z`.
+- Releases are GitHub releases only: the package is not on PyPI (it depends on
+  wrapkit by git tag), so a GitHub release does **not** publish anywhere.
+  `.github/workflows/publish.yml` runs only by hand.
