@@ -1,0 +1,84 @@
+{
+ "meta": {
+  "id": "IREF786691",
+  "test": false,
+  "schema": "https://raw.githubusercontent.com/sdmx-twg/sdmx-json/develop/structure-message/tools/schemas/2.0.0/sdmx-json-structure-schema.json",
+  "prepared": "2026-12-04T10:04:20Z",
+  "contentLanguages": [
+   "en"
+  ],
+  "sender": {
+   "id": "FusionRegistry"
+  }
+ },
+ "data": {
+  "dataflows": [
+   {
+    "id": "ABS_ANNUAL_ERP_ASGS2021",
+    "name": "ERP by SA2 and above (ASGS Edition 3), 2001 onwards",
+    "names": {
+     "en": "ERP by SA2 and above (ASGS Edition 3), 2001 onwards"
+    },
+    "version": "1.2.0",
+    "agencyID": "ABS",
+    "isExternalReference": false,
+    "structure": "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=ABS:ABS_ANNUAL_ERP_ASGS2021(1.2.0)"
+   },
+   {
+    "id": "ALC",
+    "name": "Apparent Consumption of Alcohol, Australia",
+    "names": {
+     "en": "Apparent Consumption of Alcohol, Australia"
+    },
+    "version": "1.0.0",
+    "agencyID": "ABS",
+    "isExternalReference": false,
+    "structure": "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=ABS:ALC(1.0.0)"
+   },
+   {
+    "id": "CPI",
+    "name": "Consumer Price Index (CPI)",
+    "names": {
+     "en": "Consumer Price Index (CPI)"
+    },
+    "version": "2.0.0",
+    "agencyID": "ABS",
+    "isExternalReference": false,
+    "structure": "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=ABS:CPI(2.0.0)"
+   },
+   {
+    "id": "CPI_M",
+    "name": "Monthly Consumer Price Index (CPI) indicator",
+    "names": {
+     "en": "Monthly Consumer Price Index (CPI) indicator"
+    },
+    "version": "1.2.0",
+    "agencyID": "ABS",
+    "isExternalReference": false,
+    "structure": "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=ABS:CPI_M(1.2.0)"
+   },
+   {
+    "id": "LF",
+    "name": "Labour Force",
+    "names": {
+     "en": "Labour Force"
+    },
+    "version": "1.0.0",
+    "agencyID": "ABS",
+    "isExternalReference": false,
+    "structure": "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=ABS:LF(1.0.0)"
+   },
+   {
+    "id": "WPI",
+    "name": "Wage Price Index",
+    "names": {
+     "en": "Wage Price Index"
+    },
+    "version": "1.2.0",
+    "agencyID": "ABS",
+    "isExternalReference": false,
+    "structure": "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=ABS:WPI(1.2.0)"
+   }
+  ]
+ }
+}

@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using these metadata."
+title: "abs-api"
+abstract: >-
+  A small Python wrapper for the Australian Bureau of Statistics (ABS) Data API, the ABS's beta SDMX 2.1 REST web service. It lists dataflows, their dimensions and the codes that have data, builds series keys from dimension values, tells when a dataflow was last updated, and fetches ABS statistics into typed long, wide or tidy pandas or polars DataFrames, with incremental CSV updates and a command-line interface, within the API's 30-second, 10 MB and 5,000-character limits.
+type: software
+authors:
+  - family-names: "Morão"
+    given-names: "Hugo"
+    email: "132693995+hmorao95@users.noreply.github.com"
+version: "0.1.0"
+date-released: "2026-12-05"
+license: MIT
+repository-code: "https://github.com/hmorao95/abs-api"
+url: "https://github.com/hmorao95/abs-api"
+keywords:
+  - abs
+  - australia
+  - sdmx
+  - statistics
+  - economics
+  - python
+references:
+  - type: data
+    title: "ABS Data API"
+    authors:
+      - name: "Australian Bureau of Statistics (ABS)"
+    url: "https://www.abs.gov.au/about/data-services/application-programming-interfaces-apis/data-api-user-guide"
+    notes: "Underlying data accessed through this wrapper, licensed under CC BY 4.0 (with exceptions, see the ABS copyright page). Cite as the ABS asks: Australian Bureau of Statistics (Year of publication) 'Title of ABS Data API table' Data by Theme [URL], accessed DD Month YYYY."

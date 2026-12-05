@@ -1,0 +1,47 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com),
+and this project adheres to [Semantic Versioning](https://semver.org).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-05
+
+### Added
+
+- `ABS` client for the ABS Data API (beta, `data.api.abs.gov.au/rest`, no
+  key): `dataflows` (with search), `dimensions` and `codes` (by default only
+  the codes with data in the dataflow), `build_key` (codes checked against
+  the code lists), `data`, `availability` (of a dataflow, from its content
+  constraint in force, or of a key, from `availableconstraint`) and
+  `last_updated`, the `to_csv`/`to_excel`/`to_parquet`/`to_json` writers,
+  `new_observations` and `update_csv`.
+- Dataflows named as `ID`, `ABS,ID` or `ABS,ID,VERSION`; keys as strings or
+  mappings of dimension values (`build_key`, `KeySpec`). Structure queries
+  use SDMX-JSON; data use SDMX-CSV.
+- The typed long frame (key, each dimension's code and label, `time_period`,
+  `date` at the period start, `obs_value`, each attribute's code and label),
+  `labels=False` for codes only, a wide frame and the tidy shape (`date`, the
+  key's dimensions, `value`, and `unit` with `UNIT_MULT` folded in); polars
+  output (`as_polars=True`, `polars` extra).
+- `ABS_LIMIT`: one request a second (no published rate), shared by every
+  client in the process; a faster `requests_per_second` raises
+  `RateLimitError`.
+- `MAX_KEY_LENGTH`: keys over 5,000 characters are refused before sending;
+  `QueryTooLargeError` for data queries that still get HTTP 500 or 504 after
+  one retry (the API's 30-second and 10 MB limits); a warning for `all`.
+- `BlockedError` for the API gateway's 403; `ABSError` for other error
+  answers. "No records" answers are empty frames.
+- Incremental CSV updates (long or tidy) that re-fetch a look-back window
+  (`lookback_days`, 730 by default) and upsert.
+- python-fire CLI (`abs-api`) with `dataflows`, `dimensions`, `codes`,
+  `build-key`, `availability`, `last-updated`, `data` and `update-csv`.
+- No response cache: nothing is stored on disk unless exported.
+- Shared plumbing from [wrapkit](https://github.com/hmorao95/wrapkit) v0.3.1.
+- Network-mocked test suite on trimmed ABS answers, one opt-in live test,
+  Sphinx docs.
+
+[Unreleased]: https://github.com/hmorao95/abs-api/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/hmorao95/abs-api/releases/tag/v0.1.0
