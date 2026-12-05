@@ -170,7 +170,7 @@ def test_bounds() -> None:
     assert core._bound(" 2024-q2 ", "start") == "2024-Q2"
     assert core._bound(dt.date(2024, 6, 3), "start") == "2024-06-03"
     assert (
-        core._bound(dt.datetime(2024, 6, 3, 15, 0, tzinfo=dt.timezone.utc), "end")
+        core._bound(dt.datetime(2024, 6, 3, 15, 0, tzinfo=dt.UTC), "end")
         == "2024-06-03"
     )
     with pytest.raises(ValueError, match=r"end='June' is not a period"):
