@@ -58,7 +58,7 @@ import re  # Validates keys, flows and period labels.
 from collections.abc import Iterable, Mapping, Sequence  # Keys and code lists.
 from itertools import starmap  # Pairs each unit with its multiplier.
 from pathlib import Path  # Cross-platform paths for the outputs.
-from typing import TYPE_CHECKING, Any, Literal, NamedTuple, Union, overload
+from typing import TYPE_CHECKING, Any, Literal, NamedTuple, overload
 
 import pandas as pd  # The tabular data type returned throughout.
 import requests  # HTTP client for the ABS web service.
@@ -151,9 +151,8 @@ _USER_AGENT = user_agent("abs-api", "0.1", "https://github.com/hmorao95/abs-api"
 #: What a series key argument accepts: a key string (``1.10001.10.50+1.Q``;
 #: empty parts are wildcards, ``+`` joins alternatives), a mapping of
 #: dimension ids to a code, a list of codes or ``None`` (wildcard), or
-#: ``None`` for every series of the dataflow. ``Union`` keeps it valid at
-#: runtime on Python 3.10.
-KeySpec = Union[str, Mapping[str, Union[str, Sequence[str], None]], None]  # ruff: ignore[non-pep604-annotation-union]
+#: ``None`` for every series of the dataflow.
+KeySpec = str | Mapping[str, str | Sequence[str] | None] | None
 
 # The columns the long frame always has besides the dimensions and attributes.
 _KEY = "key"
