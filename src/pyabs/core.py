@@ -42,9 +42,9 @@ Example:
     >>> abs_.last_updated("CPI")
 
 Command line:
-    abs-api dataflows --search "price index"
-    abs-api data CPI 1.10001.10.50.Q --start 2024-Q1 --out cpi.csv
-    abs-api update-csv cpi.csv CPI 1.10001.10.50.Q --tidy
+    pyabs-client dataflows --search "price index"
+    pyabs-client data CPI 1.10001.10.50.Q --start 2024-Q1 --out cpi.csv
+    pyabs-client update-csv cpi.csv CPI 1.10001.10.50.Q --tidy
 """
 
 from __future__ import annotations
@@ -107,7 +107,7 @@ __all__ = [
 _PACKAGE = "pyabs"
 
 # Distribution name, for the polars install hint.
-_DIST = "abs-api"
+_DIST = "pyabs-client"
 
 #: Root of the ABS Data API (beta).
 BASE_URL = "https://data.api.abs.gov.au/rest"
@@ -146,7 +146,9 @@ _STRUCTURE_JSON = "application/vnd.sdmx.structure+json"
 
 # Browser-like User-Agent naming this project. The API gateway refuses
 # requests without one (HTTP 403).
-_USER_AGENT = user_agent("abs-api", "0.1", "https://github.com/hmorao95/abs-api")
+_USER_AGENT = user_agent(
+    "pyabs-client", "0.1", "https://github.com/hmorao95/pyabs-client"
+)
 
 #: What a series key argument accepts: a key string (``1.10001.10.50+1.Q``;
 #: empty parts are wildcards, ``+`` joins alternatives), a mapping of
@@ -2553,7 +2555,7 @@ def main() -> None:
     """
     run(
         _Cli,
-        name="abs-api",
+        name="pyabs-client",
         logger=_log,
         expected=(
             ValueError,

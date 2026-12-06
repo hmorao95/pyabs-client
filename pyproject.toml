@@ -1,5 +1,5 @@
 [project]
-name = "abs-api"
+name = "pyabs-client"
 version = "0.2.0"
 description = "Python wrapper for the Australian Bureau of Statistics (ABS) Data API (beta, SDMX 2.1): search dataflows, describe their dimensions and codes, and fetch ABS statistics as typed, wide or tidy time series, within the API's 30 s, 10 MB and 5,000-character limits."
 readme = "README.md"
@@ -28,14 +28,14 @@ dependencies = [
 polars = ["polars>=1.0"]
 
 [project.urls]
-Homepage = "https://github.com/hmorao95/abs-api"
-Repository = "https://github.com/hmorao95/abs-api"
-Changelog = "https://github.com/hmorao95/abs-api/blob/main/CHANGELOG.md"
-Issues = "https://github.com/hmorao95/abs-api/issues"
+Homepage = "https://github.com/hmorao95/pyabs-client"
+Repository = "https://github.com/hmorao95/pyabs-client"
+Changelog = "https://github.com/hmorao95/pyabs-client/blob/main/CHANGELOG.md"
+Issues = "https://github.com/hmorao95/pyabs-client/issues"
 "Data source" = "https://www.abs.gov.au/about/data-services/application-programming-interfaces-apis/data-api-user-guide"
 
 [project.scripts]
-abs-api = "pyabs.core:main"
+pyabs-client = "pyabs.core:main"
 
 [dependency-groups]
 dev = [

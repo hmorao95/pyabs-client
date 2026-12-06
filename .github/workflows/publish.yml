@@ -1,7 +1,7 @@
 name: Publish
 
 # Publishing a GitHub release builds the package and uploads it to PyPI as
-# abs-api (Trusted Publishing); it can also be run by hand.
+# pyabs-client (Trusted Publishing); it can also be run by hand.
 on:
   release:
     types: [published]

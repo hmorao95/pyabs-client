@@ -5,7 +5,7 @@ may find it useful too.
 
 ## What this is
 
-`abs-api` is a small, typed Python wrapper for the Australian Bureau of
+`pyabs-client` is a small, typed Python wrapper for the Australian Bureau of
 Statistics (ABS) Data API, a beta SDMX 2.1 REST web service
 (`https://data.api.abs.gov.au/rest`). The import package is `pyabs`. It
 mirrors the design of [`oecd-api`](https://github.com/hmorao95/oecd-api)
@@ -42,7 +42,7 @@ tidy reshapes and unit label, the look-back update, the ABS error handling
 
 ```bash
 uv sync
-uv run abs-api --help
+uv run pyabs-client --help
 ```
 
 No API key is needed, and the test suite needs no network.
@@ -179,6 +179,14 @@ requests.
 - CLI tests drive fire directly: `fire.Fire(core._Cli, command=[...])`.
 - Add tests for every new behavior; keep coverage healthy.
 
+## Citation and data terms
+
+Keep `CITATION.cff` and the README citation in step with each release (the
+author e-mail is the GitHub no-reply address), and keep the README "Data and
+terms" section true: the MIT License covers the code only, the ABS's CC BY 4.0
+terms and credit line are stated, and nothing that the ABS's terms forbid
+redistributing is committed or shipped in the package.
+
 ## Git and releases
 
 - Work on a branch (`feature/…`, `fix/…`, `chore/…`), open a PR, and squash-merge
@@ -190,6 +198,6 @@ requests.
      citation and `uv.lock` (`uv lock`).
   3. Commit, push and wait for CI.
   4. Run `git tag -a vX.Y.Z` and `gh release create vX.Y.Z`.
-- The package is on PyPI as `abs-api`. Publishing a GitHub release runs
+- The package is on PyPI as `pyabs-client`. Publishing a GitHub release runs
   `.github/workflows/publish.yml` (Trusted Publishing), which checks that the
   tag, `pyproject.toml` and `CITATION.cff` agree and uploads the build.
