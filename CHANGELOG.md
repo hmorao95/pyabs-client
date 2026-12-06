@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org).
 
 ### Changed
 
+- Published to PyPI as `abs-api`; wrapkit now comes from PyPI.
 - **Breaking:** Python 3.12 is now the minimum supported version (3.10 reached
   end of life in October 2026); 3.10 and 3.11 users keep the last release that
   supports them (0.1.0). CI runs on 3.12.

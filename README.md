@@ -5,8 +5,8 @@
 [![uv](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/uv/main/assets/badge/v0.json)](https://github.com/astral-sh/uv)
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
 [![Checked with mypy](https://img.shields.io/badge/mypy-checked-2a6db2.svg)](https://mypy-lang.org/)
-[![Keep a Changelog](https://img.shields.io/badge/changelog-Keep%20a%20Changelog-orange.svg)](CHANGELOG.md)
-[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![Keep a Changelog](https://img.shields.io/badge/changelog-Keep%20a%20Changelog-orange.svg)](https://keepachangelog.com)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](https://opensource.org/license/mit)
 
 A small, typed Python wrapper for the
 [Australian Bureau of Statistics (ABS) Data API](https://www.abs.gov.au/about/data-services/application-programming-interfaces-apis/data-api-user-guide).
@@ -49,14 +49,17 @@ availability, and its endpoints and answers may change without notice.
 
 ## Quickstart
 
-You need [git](https://git-scm.com/downloads) and
-[uv](https://docs.astral.sh/uv/) installed.
+Install it from PyPI (Python 3.12 or newer).
 
 ```bash
-git clone https://github.com/hmorao95/abs-api.git
-cd abs-api
-uv sync
+uv add abs-api        # or: pip install abs-api
+uv add "abs-api[polars]"        # polars output; or: pip install "abs-api[polars]"
+```
 
+The import name is `pyabs` and the command is `abs-api`.
+In a uv project, run it with `uv run` (with pip, drop that prefix):
+
+```bash
 # Find a dataflow
 uv run abs-api dataflows --search "price index"
 
@@ -64,13 +67,8 @@ uv run abs-api dataflows --search "price index"
 uv run abs-api data CPI 1.10001.10.50+1.Q --start 2020-Q1 --tidy --out cpi.csv
 ```
 
-A bare output filename is written into the repo's `outputs/` folder (its
-contents are gitignored). Pass a path with a directory to write elsewhere.
-
-The package is not on PyPI. It depends on
-[wrapkit](https://github.com/hmorao95/wrapkit), which is installed from GitHub
-by tag. Install it from a clone (as above) or from GitHub. The import name is
-`pyabs`.
+A bare output filename is written into an `outputs/` folder in the current
+directory. Pass a path with a directory to write elsewhere.
 
 ## Usage from Python
 
@@ -350,7 +348,7 @@ set in `.python-version` (uv downloads it if needed).
 
 ## Citation
 
-If you use this wrapper, please cite it (see [CITATION.cff](CITATION.cff)):
+If you use this wrapper, please cite it (see `CITATION.cff` in the source distribution):
 
 > Morão, H. (2026). *abs-api* (v0.2.0) [Software].
 > https://github.com/hmorao95/abs-api
@@ -359,7 +357,7 @@ Please also credit the data as the ABS asks (below).
 
 ## Data and terms
 
-The MIT License ([LICENSE](LICENSE)) covers this code only, not the data.
+The MIT License (`LICENSE` in the source distribution) covers this code only, not the data.
 
 Data: [Australian Bureau of Statistics](https://www.abs.gov.au/), ABS Data
 API. Under the ABS's
@@ -387,5 +385,5 @@ page (release 13/04/2026, read 5 December 2026):
   5 December 2026.
 
 The test fixtures are small ABS answers, trimmed, plus two adapted files,
-under CC BY 4.0; see [tests/fixtures/NOTICE.md](tests/fixtures/NOTICE.md).
+under CC BY 4.0; see `tests/fixtures/NOTICE.md` in the source repository.
 This project is not affiliated with or endorsed by the ABS.

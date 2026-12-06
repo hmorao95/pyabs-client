@@ -1,8 +1,10 @@
 name: Publish
 
-# Publishing is manual (workflow_dispatch only): the package is not on PyPI.
-# A GitHub release does not trigger this workflow.
+# Publishing a GitHub release builds the package and uploads it to PyPI as
+# abs-api (Trusted Publishing); it can also be run by hand.
 on:
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
@@ -20,7 +22,7 @@ jobs:
         uses: astral-sh/setup-uv@v10.4.2
 
       - name: Version consistency (tag == pyproject == CITATION)
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: github.event_name == 'release'
         run: |
           pyproject=$(grep -m1 '^version = ' pyproject.toml | sed -E 's/^version = "([^"]+)".*/\1/')
           citation=$(grep -m1 '^version:' CITATION.cff | sed -E 's/^version: *"?([0-9][0-9.]*).*/\1/')

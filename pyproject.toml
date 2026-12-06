@@ -4,16 +4,23 @@ version = "0.2.0"
 description = "Python wrapper for the Australian Bureau of Statistics (ABS) Data API (beta, SDMX 2.1): search dataflows, describe their dimensions and codes, and fetch ABS statistics as typed, wide or tidy time series, within the API's 30 s, 10 MB and 5,000-character limits."
 readme = "README.md"
 requires-python = ">=3.12"
-license = { text = "MIT" }
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [{ name = "Hugo Morão", email = "132693995+hmorao95@users.noreply.github.com" }]
 keywords = ["abs", "australian bureau of statistics", "australia", "sdmx", "statistics", "cpi", "labour force", "economics", "api"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Typing :: Typed",
+]
 dependencies = [
     "pandas>=2.2",
     "requests>=2.28",
     "openpyxl>=3.1",
     "pyarrow>=15.0",
-    # Shared plumbing (logging, retries, frames, CLI helpers), by tag.
-    "wrapkit @ git+https://github.com/hmorao95/wrapkit@v0.3.1",
+    # Shared plumbing (logging, retries, frames, CLI helpers).
+    "wrapkit>=0.4,<0.5",
 ]
 
 [project.optional-dependencies]
@@ -23,6 +30,8 @@ polars = ["polars>=1.0"]
 [project.urls]
 Homepage = "https://github.com/hmorao95/abs-api"
 Repository = "https://github.com/hmorao95/abs-api"
+Changelog = "https://github.com/hmorao95/abs-api/blob/main/CHANGELOG.md"
+Issues = "https://github.com/hmorao95/abs-api/issues"
 "Data source" = "https://www.abs.gov.au/about/data-services/application-programming-interfaces-apis/data-api-user-guide"
 
 [project.scripts]
@@ -61,12 +70,12 @@ default-groups = ["dev", "typing"]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
-[tool.hatch.metadata]
-# wrapkit is installed from GitHub by tag (it is not on PyPI).
-allow-direct-references = true
-
 [tool.hatch.build.targets.wheel]
 packages = ["src/pyabs"]
+
+# Tests, fixtures, docs and CI files stay out of the sdist.
+[tool.hatch.build.targets.sdist]
+only-include = ["src", "README.md", "LICENSE", "CHANGELOG.md", "CITATION.cff", "pyproject.toml"]
 
 # --------------------------------------------------------------------------- #
 # deptry
