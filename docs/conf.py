@@ -1,15 +1,15 @@
-"""Sphinx configuration for the abs-api documentation site."""
+"""Sphinx configuration for the pyabs-client documentation site."""
 
 from __future__ import annotations
 
 from importlib import metadata
 
-project = "abs-api"
+project = "pyabs-client"
 author = "Hugo Morão"
 copyright = "2026, Hugo Morão"  # noqa: A001 - Sphinx requires this global name
 
 try:
-    release = metadata.version("abs-api")
+    release = metadata.version("pyabs-client")
 except metadata.PackageNotFoundError:  # pragma: no cover - not installed
     release = "0.0.0"
 version = release
@@ -38,8 +38,8 @@ intersphinx_mapping = {
 }
 
 html_theme = "pydata_sphinx_theme"
-html_title = "abs-api"
+html_title = "pyabs-client"
 html_theme_options = {
-    "github_url": "https://github.com/hmorao95/abs-api",
+    "github_url": "https://github.com/hmorao95/pyabs-client",
     "navigation_with_keys": True,
 }

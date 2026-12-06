@@ -21,5 +21,7 @@ Key reminders for this repo:
   reason; it is not a ban. The gateway's own 403 (no User-Agent) is
   `BlockedError`.
 - Releases bump the version in `pyproject.toml`, `CITATION.cff`, the README
-  citation and `uv.lock` together; releases are GitHub-only (not on
-  PyPI; `publish.yml` is run by hand).
+  citation and `uv.lock` together; publishing a GitHub release uploads to
+  PyPI (`publish.yml`).
+- Citation and data terms: keep `CITATION.cff`, the README citation and the README
+  "Data and terms" section up to date; commit or ship nothing that the ABS's terms forbid redistributing.

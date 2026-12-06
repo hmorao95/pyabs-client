@@ -1,4 +1,4 @@
-# abs-api
+# pyabs-client
 
 A small, typed Python wrapper for the Australian Bureau of Statistics (ABS)
 Data API, the ABS's beta SDMX web service: search the dataflows, describe

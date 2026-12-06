@@ -579,7 +579,7 @@ def test_polars_missing_gives_hint(
         return real_import(name, *args, **kwargs)
 
     monkeypatch.setattr(builtins, "__import__", fake_import)
-    with pytest.raises(ImportError, match=r"abs-api\[polars\]"):
+    with pytest.raises(ImportError, match=r"pyabs-client\[polars\]"):
         client.data(CPI, CPI_KEY, as_polars=True)
 
 
@@ -632,7 +632,7 @@ def test_request_headers_decoding_and_no_cache() -> None:
     assert call["params"] == params
     assert call["timeout"] == pytest.approx(60.0)
     assert call["headers"]["Accept-Encoding"] == "gzip"
-    assert "abs-api" in call["headers"]["User-Agent"]  # the session had none
+    assert "pyabs-client" in call["headers"]["User-Agent"]  # the session had none
     assert "Accept" not in call["headers"]
     abs_._request("dataflow/ABS", structure=True)
     assert (
@@ -643,7 +643,7 @@ def test_request_headers_decoding_and_no_cache() -> None:
 def test_default_session() -> None:
     """The default client's session sends the package User-Agent."""
     abs_ = ABS()
-    assert "abs-api" in str(abs_.session.headers["User-Agent"])
+    assert "pyabs-client" in str(abs_.session.headers["User-Agent"])
     assert repr(abs_) == "ABS(timeout=60.0)"
 
 
@@ -965,7 +965,7 @@ def test_main_turns_errors_into_exit_code(
 ) -> None:
     """An expected error prints one line and exits 1."""
     monkeypatch.setattr(
-        sys, "argv", ["abs-api", "data", CPI, CPI_KEY, "--start", "June"]
+        sys, "argv", ["pyabs-client", "data", CPI, CPI_KEY, "--start", "June"]
     )
     with pytest.raises(SystemExit) as excinfo:
         core.main()

@@ -1,12 +1,13 @@
-# abs-api
+# pyabs-client
 
-[![CI](https://github.com/hmorao95/abs-api/actions/workflows/ci.yml/badge.svg)](https://github.com/hmorao95/abs-api/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/pyabs-client.svg)](https://pypi.org/project/pyabs-client/)
+[![CI](https://github.com/hmorao95/pyabs-client/actions/workflows/ci.yml/badge.svg)](https://github.com/hmorao95/pyabs-client/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/python-3.12%2B-blue.svg)](https://www.python.org/downloads/)
 [![uv](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/uv/main/assets/badge/v0.json)](https://github.com/astral-sh/uv)
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
 [![Checked with mypy](https://img.shields.io/badge/mypy-checked-2a6db2.svg)](https://mypy-lang.org/)
-[![Keep a Changelog](https://img.shields.io/badge/changelog-Keep%20a%20Changelog-orange.svg)](CHANGELOG.md)
-[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![Keep a Changelog](https://img.shields.io/badge/changelog-Keep%20a%20Changelog-orange.svg)](https://keepachangelog.com)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](https://opensource.org/license/mit)
 
 A small, typed Python wrapper for the
 [Australian Bureau of Statistics (ABS) Data API](https://www.abs.gov.au/about/data-services/application-programming-interfaces-apis/data-api-user-guide).
@@ -49,28 +50,26 @@ availability, and its endpoints and answers may change without notice.
 
 ## Quickstart
 
-You need [git](https://git-scm.com/downloads) and
-[uv](https://docs.astral.sh/uv/) installed.
+Install it from PyPI (Python 3.12 or newer).
 
 ```bash
-git clone https://github.com/hmorao95/abs-api.git
-cd abs-api
-uv sync
-
-# Find a dataflow
-uv run abs-api dataflows --search "price index"
-
-# All-groups CPI, Australia and Sydney, quarterly since 2020, tidy, saved to outputs/
-uv run abs-api data CPI 1.10001.10.50+1.Q --start 2020-Q1 --tidy --out cpi.csv
+uv add pyabs-client        # or: pip install pyabs-client
+uv add "pyabs-client[polars]"        # polars output; or: pip install "pyabs-client[polars]"
 ```
 
-A bare output filename is written into the repo's `outputs/` folder (its
-contents are gitignored). Pass a path with a directory to write elsewhere.
+The import name is `pyabs` and the command is `pyabs-client`.
+In a uv project, run it with `uv run` (with pip, drop that prefix):
 
-The package is not on PyPI. It depends on
-[wrapkit](https://github.com/hmorao95/wrapkit), which is installed from GitHub
-by tag. Install it from a clone (as above) or from GitHub. The import name is
-`pyabs`.
+```bash
+# Find a dataflow
+uv run pyabs-client dataflows --search "price index"
+
+# All-groups CPI, Australia and Sydney, quarterly since 2020, tidy, saved to outputs/
+uv run pyabs-client data CPI 1.10001.10.50+1.Q --start 2020-Q1 --tidy --out cpi.csv
+```
+
+A bare output filename is written into an `outputs/` folder in the current
+directory. Pass a path with a directory to write elsewhere.
 
 ## Usage from Python
 
@@ -181,7 +180,7 @@ Rows are sorted by the dimensions, then date.
 
 ### Polars
 
-With the extra installed (`abs-api[polars]`), `as_polars=True` on `data`
+With the extra installed (`pyabs-client[polars]`), `as_polars=True` on `data`
 returns a `polars.DataFrame` in any shape.
 
 ### Incremental updates
@@ -271,23 +270,23 @@ skip unchanged dataflows and `update_csv()` to keep your own copy current.
 
 ## Command line
 
-Every method of the CLI is a subcommand; run `uv run abs-api --help`.
+Every method of the CLI is a subcommand; run `uv run pyabs-client --help`.
 
 ```bash
-uv run abs-api dataflows --search "labour force"
-uv run abs-api dimensions CPI
-uv run abs-api codes CPI region
-uv run abs-api codes CPI index --search food --all-codes
-uv run abs-api build-key CPI --dims "measure=1;index=10001;region=50+1;freq=Q"
-uv run abs-api last-updated CPI
-uv run abs-api availability CPI
-uv run abs-api availability CPI 1.10001.10.50+1.Q
+uv run pyabs-client dataflows --search "labour force"
+uv run pyabs-client dimensions CPI
+uv run pyabs-client codes CPI region
+uv run pyabs-client codes CPI index --search food --all-codes
+uv run pyabs-client build-key CPI --dims "measure=1;index=10001;region=50+1;freq=Q"
+uv run pyabs-client last-updated CPI
+uv run pyabs-client availability CPI
+uv run pyabs-client availability CPI 1.10001.10.50+1.Q
 
-uv run abs-api data CPI 1.10001.10.50.Q --start 2024-Q1 --end 2024-Q4
-uv run abs-api data CPI 1.10001.10.50+1.Q --wide --out cpi.xlsx
-uv run abs-api data CPI 1.10001.10.50.Q --last-n 1 --no-labels
+uv run pyabs-client data CPI 1.10001.10.50.Q --start 2024-Q1 --end 2024-Q4
+uv run pyabs-client data CPI 1.10001.10.50+1.Q --wide --out cpi.xlsx
+uv run pyabs-client data CPI 1.10001.10.50.Q --last-n 1 --no-labels
 
-uv run abs-api update-csv cpi.csv CPI 1.10001.10.50+1.Q --start 2000-Q1 --tidy
+uv run pyabs-client update-csv cpi.csv CPI 1.10001.10.50+1.Q --start 2000-Q1 --tidy
 ```
 
 `--dims` takes `DIMENSION=CODE` pairs separated by `;`. Printed long frames
@@ -314,10 +313,10 @@ On the command line, two flags work with any command (before or after it):
 
 ```bash
 # Colored log lines on stderr; stdout keeps only the command's output
-uv run abs-api data CPI 1.10001.10.50.Q --start 2024-Q1 --log-level info
+uv run pyabs-client data CPI 1.10001.10.50.Q --start 2024-Q1 --log-level info
 
 # Also append a full DEBUG log with timestamps (bare names go to outputs/)
-uv run abs-api update-csv cpi.csv CPI 1.10001.10.50.Q --log-file abs.log
+uv run pyabs-client update-csv cpi.csv CPI 1.10001.10.50.Q --log-file abs.log
 ```
 
 `--log-level` takes `debug`, `info`, `warning` (the default, which keeps the
@@ -345,21 +344,21 @@ uv run pytest
 uv run --group docs sphinx-build -W --keep-going -b html docs docs/_build/html
 ```
 
-abs-api requires Python 3.12 or newer. In a clone, `uv sync` uses Python 3.12,
+pyabs-client requires Python 3.12 or newer. In a clone, `uv sync` uses Python 3.12,
 set in `.python-version` (uv downloads it if needed).
 
 ## Citation
 
-If you use this wrapper, please cite it (see [CITATION.cff](CITATION.cff)):
+If you use this wrapper, please cite it (see `CITATION.cff` in the source distribution):
 
-> Morão, H. (2026). *abs-api* (v0.2.0) [Software].
-> https://github.com/hmorao95/abs-api
+> Morão, H. (2026). *pyabs-client* (v0.2.0) [Software].
+> https://github.com/hmorao95/pyabs-client
 
 Please also credit the data as the ABS asks (below).
 
 ## Data and terms
 
-The MIT License ([LICENSE](LICENSE)) covers this code only, not the data.
+The MIT License (`LICENSE` in the source distribution) covers this code only, not the data.
 
 Data: [Australian Bureau of Statistics](https://www.abs.gov.au/), ABS Data
 API. Under the ABS's
@@ -387,5 +386,5 @@ page (release 13/04/2026, read 5 December 2026):
   5 December 2026.
 
 The test fixtures are small ABS answers, trimmed, plus two adapted files,
-under CC BY 4.0; see [tests/fixtures/NOTICE.md](tests/fixtures/NOTICE.md).
+under CC BY 4.0; see `tests/fixtures/NOTICE.md` in the source repository.
 This project is not affiliated with or endorsed by the ABS.

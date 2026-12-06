@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it using these metadata."
-title: "abs-api"
+title: "pyabs-client"
 abstract: >-
   A small Python wrapper for the Australian Bureau of Statistics (ABS) Data API, the ABS's beta SDMX 2.1 REST web service. It lists dataflows, their dimensions and the codes that have data, builds series keys from dimension values, tells when a dataflow was last updated, and fetches ABS statistics into typed long, wide or tidy pandas or polars DataFrames, with incremental CSV updates and a command-line interface, within the API's 30-second, 10 MB and 5,000-character limits.
 type: software
@@ -11,8 +11,8 @@ authors:
 version: "0.2.0"
 date-released: "2026-12-05"
 license: MIT
-repository-code: "https://github.com/hmorao95/abs-api"
-url: "https://github.com/hmorao95/abs-api"
+repository-code: "https://github.com/hmorao95/pyabs-client"
+url: "https://github.com/hmorao95/pyabs-client"
 keywords:
   - abs
   - australia

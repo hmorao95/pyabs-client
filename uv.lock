@@ -17,84 +17,6 @@ resolution-markers = [
 ]
 
 [[package]]
-name = "abs-api"
-version = "0.2.0"
-source = { editable = "." }
-default-groups = ["dev", "typing"]
-dependencies = [
-    { name = "openpyxl" },
-    { name = "pandas" },
-    { name = "pyarrow" },
-    { name = "requests" },
-    { name = "wrapkit" },
-]
-
-[package.optional-dependencies]
-polars = [
-    { name = "polars" },
-]
-
-[package.dev-dependencies]
-dev = [
-    { name = "codespell" },
-    { name = "coverage" },
-    { name = "deptry" },
-    { name = "interrogate" },
-    { name = "mypy" },
-    { name = "polars", extra = ["rtcompat"] },
-    { name = "pytest" },
-    { name = "pytest-cov" },
-    { name = "pytest-sugar" },
-    { name = "ruff" },
-    { name = "ty" },
-]
-docs = [
-    { name = "myst-parser" },
-    { name = "pydata-sphinx-theme" },
-    { name = "sphinx", version = "9.1.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13'" },
-    { name = "sphinx", version = "9.2.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
-]
-typing = [
-    { name = "pandas-stubs" },
-    { name = "types-requests" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "openpyxl", specifier = ">=3.1" },
-    { name = "pandas", specifier = ">=2.2" },
-    { name = "polars", marker = "extra == 'polars'", specifier = ">=1.0" },
-    { name = "pyarrow", specifier = ">=15.0" },
-    { name = "requests", specifier = ">=2.28" },
-    { name = "wrapkit", git = "https://github.com/hmorao95/wrapkit?rev=v0.3.1" },
-]
-provides-extras = ["polars"]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "codespell", specifier = ">=2.2.6" },
-    { name = "coverage", specifier = ">=7.4" },
-    { name = "deptry", specifier = ">=0.16" },
-    { name = "interrogate", specifier = ">=1.7" },
-    { name = "mypy", specifier = ">=1.8" },
-    { name = "polars", extras = ["rtcompat"], specifier = ">=1.0" },
-    { name = "pytest", specifier = ">=8.1" },
-    { name = "pytest-cov", specifier = ">=5.0" },
-    { name = "pytest-sugar", specifier = ">=1.0" },
-    { name = "ruff", specifier = ">=0.4.8" },
-    { name = "ty", specifier = ">=0.0.1a1" },
-]
-docs = [
-    { name = "myst-parser", specifier = ">=3.0" },
-    { name = "pydata-sphinx-theme", specifier = ">=0.15" },
-    { name = "sphinx", specifier = ">=7.3" },
-]
-typing = [
-    { name = "pandas-stubs", specifier = ">=2.2" },
-    { name = "types-requests", specifier = ">=2.32" },
-]
-
-[[package]]
 name = "accessible-pygments"
 version = "0.0.5"
 source = { registry = "https://pypi.org/simple" }
@@ -1260,6 +1182,84 @@ wheels = [
 ]
 
 [[package]]
+name = "pyabs-client"
+version = "0.2.0"
+source = { editable = "." }
+default-groups = ["dev", "typing"]
+dependencies = [
+    { name = "openpyxl" },
+    { name = "pandas" },
+    { name = "pyarrow" },
+    { name = "requests" },
+    { name = "wrapkit" },
+]
+
+[package.optional-dependencies]
+polars = [
+    { name = "polars" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "codespell" },
+    { name = "coverage" },
+    { name = "deptry" },
+    { name = "interrogate" },
+    { name = "mypy" },
+    { name = "polars", extra = ["rtcompat"] },
+    { name = "pytest" },
+    { name = "pytest-cov" },
+    { name = "pytest-sugar" },
+    { name = "ruff" },
+    { name = "ty" },
+]
+docs = [
+    { name = "myst-parser" },
+    { name = "pydata-sphinx-theme" },
+    { name = "sphinx", version = "9.1.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13'" },
+    { name = "sphinx", version = "9.2.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
+]
+typing = [
+    { name = "pandas-stubs" },
+    { name = "types-requests" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "openpyxl", specifier = ">=3.1" },
+    { name = "pandas", specifier = ">=2.2" },
+    { name = "polars", marker = "extra == 'polars'", specifier = ">=1.0" },
+    { name = "pyarrow", specifier = ">=15.0" },
+    { name = "requests", specifier = ">=2.28" },
+    { name = "wrapkit", specifier = ">=0.4,<0.5" },
+]
+provides-extras = ["polars"]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "codespell", specifier = ">=2.2.6" },
+    { name = "coverage", specifier = ">=7.4" },
+    { name = "deptry", specifier = ">=0.16" },
+    { name = "interrogate", specifier = ">=1.7" },
+    { name = "mypy", specifier = ">=1.8" },
+    { name = "polars", extras = ["rtcompat"], specifier = ">=1.0" },
+    { name = "pytest", specifier = ">=8.1" },
+    { name = "pytest-cov", specifier = ">=5.0" },
+    { name = "pytest-sugar", specifier = ">=1.0" },
+    { name = "ruff", specifier = ">=0.4.8" },
+    { name = "ty", specifier = ">=0.0.1a1" },
+]
+docs = [
+    { name = "myst-parser", specifier = ">=3.0" },
+    { name = "pydata-sphinx-theme", specifier = ">=0.15" },
+    { name = "sphinx", specifier = ">=7.3" },
+]
+typing = [
+    { name = "pandas-stubs", specifier = ">=2.2" },
+    { name = "types-requests", specifier = ">=2.32" },
+]
+
+[[package]]
 name = "pyarrow"
 version = "26.0.1"
 source = { registry = "https://pypi.org/simple" }
@@ -1810,8 +1810,8 @@ wheels = [
 
 [[package]]
 name = "wrapkit"
-version = "0.3.1"
-source = { git = "https://github.com/hmorao95/wrapkit?rev=v0.3.1#3a49430bfada4b4531424d0fd14afe25dc9957ea" }
+version = "0.4.0"
+source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "colorlog" },
     { name = "fire" },
@@ -1820,4 +1820,8 @@ dependencies = [
     { name = "pandas" },
     { name = "pyarrow" },
     { name = "requests" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/e6/fe/5950481498b83e5834eab962bff215df8e972d7f4be019945a9dff06570d/wrapkit-0.4.0.tar.gz", hash = "sha256:7387ac0e3c8ea681aeb2e6605046585db7caa1b2fb322f7467105a11df71c771", size = 141341, upload-time = "2026-12-05T23:37:14.924Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/f9/79/dcb38ad8fd61f776d260811119a34c0089cfe63cae5a38da93621d4888b2/wrapkit-0.4.0-py3-none-any.whl", hash = "sha256:74178c997f713ae75f17ffb7527f09bcf47e6e5c09ad995188c6d8d4b854c0ca", size = 34309, upload-time = "2026-12-05T23:37:14.048Z" },
 ]
