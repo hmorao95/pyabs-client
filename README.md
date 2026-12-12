@@ -2,10 +2,12 @@
 
 [![PyPI](https://img.shields.io/pypi/v/pyabs-client.svg)](https://pypi.org/project/pyabs-client/)
 [![CI](https://github.com/hmorao95/pyabs-client/actions/workflows/ci.yml/badge.svg)](https://github.com/hmorao95/pyabs-client/actions/workflows/ci.yml)
+[![Docs](https://github.com/hmorao95/pyabs-client/actions/workflows/docs.yml/badge.svg)](https://github.com/hmorao95/pyabs-client/actions/workflows/docs.yml)
 [![Python](https://img.shields.io/badge/python-3.12%2B-blue.svg)](https://www.python.org/downloads/)
 [![uv](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/uv/main/assets/badge/v0.json)](https://github.com/astral-sh/uv)
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
 [![Checked with mypy](https://img.shields.io/badge/mypy-checked-2a6db2.svg)](https://mypy-lang.org/)
+[![zizmor](https://img.shields.io/badge/%F0%9F%8C%88-zizmor-white?labelColor=white)](https://zizmor.sh/)
 [![Keep a Changelog](https://img.shields.io/badge/changelog-Keep%20a%20Changelog-orange.svg)](https://keepachangelog.com)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](https://opensource.org/license/mit)
 
@@ -322,6 +324,64 @@ uv run pyabs-client update-csv cpi.csv CPI 1.10001.10.50.Q --log-file abs.log
 `--log-level` takes `debug`, `info`, `warning` (the default, which keeps the
 CLI quiet) or `error`. When a command fails, the full traceback goes to the log
 (visible with `--log-level debug`, always kept in `--log-file`).
+
+## Layout
+
+<!-- docs-layout-start -->
+
+The package follows the [layout shared by every wrapkit-based
+wrapper](https://github.com/hmorao95/wrapkit#wrapper-layout): `client.py` is
+the only module that makes HTTP requests and `cli.py` holds the command line
+and its entry point `pyabs.cli:cli`.
+
+```text
+src/pyabs/
+  __init__.py          Public package interface for `pyabs`.
+  __main__.py          Run the command-line interface as `python -m pyabs`.
+  cli.py               The python-fire command line of `pyabs`.
+  client.py            The client for the Australian Bureau of Statistics (ABS)
+                       Data API.
+  exceptions.py        Exceptions raised by `pyabs`.
+  frames.py            DataFrame helpers: reading the CSV answers, typing, the
+                       tidy and wide shapes.
+  incremental.py       Incremental updates: the look-back window and the upsert
+                       behind `update_csv`.
+  keys.py              Dataflow references and series keys: building and
+                       checking them.
+  models.py            Records of `pyabs`: `Availability` and the parsed
+                       structure.
+  periods.py           SDMX time periods: parsing labels, period starts,
+                       lengths and bounds.
+  structure.py         Parsing the SDMX-JSON structure and availability
+                       messages.
+tests/
+  conftest.py          Shared pytest fixtures.
+  fakes.py             The fake ABS service and HTTP stubs shared by the tests.
+  test_cli.py          Tests for `pyabs.cli`: the Fire commands, errors and
+                       logging.
+  test_client.py       Tests for `pyabs.client`: dataflows, structure,
+                       availability, data, HTTP.
+  test_frames.py       Tests for `pyabs.frames`: the CSV columns, units, wide,
+                       tidy and polars shapes.
+  test_incremental.py  Tests for `pyabs.incremental`: `update_csv` and
+                       `new_observations`.
+  test_init.py         Tests for the package interface: versions.
+  test_keys.py         Tests for `pyabs.keys`: dataflow references and series
+                       keys.
+  test_live.py         Live smoke test against the real ABS Data API (opt in
+                       with `-m live`).
+  test_main.py         Tests for `python -m pyabs` and the console-script entry
+                       point.
+  test_periods.py      Tests for `pyabs.periods`: period labels, starts and
+                       bounds.
+  test_structure.py    Tests for `pyabs.structure`: parsing structure messages
+                       and constraints.
+  fixtures/            Recorded or synthetic answers; NOTICE.md gives their
+                       source.
+docs/                  Sphinx site.
+```
+
+<!-- docs-layout-end -->
 
 ## Development
 

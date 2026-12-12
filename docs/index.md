@@ -22,6 +22,7 @@ usage
 :maxdepth: 2
 :caption: Reference
 
+layout
 api
 changelog
 ```
