@@ -16,9 +16,26 @@ python-fire CLI. There is no response cache.
 
 Layout:
 
-- `src/pyabs/`: the package (`core.py` is the whole implementation;
-  `__init__.py` re-exports; `__main__.py` enables `python -m`).
-- `tests/`: network-mocked pytest suite, plus one test marked `live`.
+- `src/pyabs/`: the package.
+  - `__init__.py`: re-exports the public API and holds `__version__`.
+  - `__main__.py`: only enables `python -m pyabs` (runs `cli.cli`).
+  - `cli.py`: the Fire CLI (`_Cli`, `main()`) and the console-script entry
+    point `cli()`.
+  - `client.py`: the `ABS` client, the only module that makes HTTP requests,
+    with the retries, the throttle, the error texts and the constants
+    (`BASE_URL`, `ABS_LIMIT`).
+  - `exceptions.py`: `ABSError`, `QueryTooLargeError`, `BlockedError`, and
+    wrapkit's `RateLimitError`, re-exported.
+  - `models.py`: `Availability` and the parsed structure records.
+  - `periods.py`: `parse_period`, period starts, lengths and bounds.
+  - `keys.py`: `KeySpec`, `build_key`, `MAX_KEY_LENGTH`, dataflow references
+    and the key checks.
+  - `structure.py`: parsing the SDMX-JSON structure and constraint messages.
+  - `frames.py`: reading the CSV answers, typing, the wide and tidy shapes.
+  - `incremental.py`: the helpers behind `update_csv` / `new_observations`.
+- `tests/`: network-mocked pytest suite, one `test_<module>.py` per module,
+  plus `test_live.py` (one test marked `live`). `fakes.py` holds the fake
+  ABS service and HTTP stubs; `conftest.py` the shared fixtures.
   `tests/fixtures/` holds small ABS answers, trimmed, and two adapted files
   (see its `NOTICE.md`; ABS material is CC BY 4.0).
 - `docs/`: Sphinx site (the Docs workflow builds it; Pages deploys only once
@@ -179,7 +196,7 @@ requests.
 
 ## Tests
 
-- Feed the fake service in `tests/test_pyabs.py` (`FakeAbs.request`, which
+- Feed the fake service in `tests/fakes.py` (`FakeAbs.request`, which
   routes paths to fixtures and treats unknown data paths as "no records"; it
   ignores `startPeriod`, so assert on the parameters sent) by monkeypatching
   `ABS._request` (the `client` fixture), or pass a `FakeSession`.
@@ -187,7 +204,7 @@ requests.
   state, so the spacing costs nothing in tests.
 - New fixtures: keep them small, credit the ABS and list them in
   `tests/fixtures/NOTICE.md`, saying whether they were trimmed or adapted.
-- CLI tests drive fire directly: `fire.Fire(core._Cli, command=[...])`.
+- CLI tests drive fire directly: `fire.Fire(cli._Cli, command=[...])`.
 - Add tests for every new behavior; keep coverage healthy.
 
 ## Citation and data terms
@@ -235,10 +252,11 @@ redistributing is committed or shipped in the package.
 - **Commit as the repo owner.** Do not skip hooks or bypass signing.
 - **Releasing** (SemVer):
   1. Move the `[Unreleased]` changelog items under a new version.
-  2. Bump the version in `pyproject.toml`, `CITATION.cff`, the README
-     citation and `uv.lock` (`uv lock`).
+  2. Bump the version in `pyproject.toml`, `CITATION.cff`, `__version__` in
+     `src/pyabs/__init__.py`, the README citation and `uv.lock` (`uv lock`).
   3. Commit, push and wait for CI.
   4. Run `git tag -a vX.Y.Z` and `gh release create vX.Y.Z`.
 - The package is on PyPI as `pyabs-client`. Publishing a GitHub release runs
   `.github/workflows/publish.yml` (Trusted Publishing), which checks that the
-  tag, `pyproject.toml` and `CITATION.cff` agree and uploads the build.
+  tag, `pyproject.toml`, `CITATION.cff` and `__version__` agree and uploads
+  the build.

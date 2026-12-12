@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org).
 
 ### Changed
 
+- Code moved from `core.py` to the standard wrapper layout: `cli.py` (the
+  Fire CLI, `main()` and the new console-script entry point `cli()`),
+  `client.py` (`ABS`, `BASE_URL`, `ABS_LIMIT`), `exceptions.py` (`ABSError`,
+  `QueryTooLargeError`, `BlockedError`, `RateLimitError`), `models.py`
+  (`Availability`), `periods.py` (`parse_period`), `keys.py` (`KeySpec`,
+  `build_key`, `MAX_KEY_LENGTH`), `structure.py`, `frames.py` and
+  `incremental.py`; `__version__` is set in `__init__.py`. The console
+  script now targets `pyabs.cli:cli`. Public imports from `pyabs` are
+  unchanged. The docs gain Installation and Usage pages, taken from the
+  README, and the tests are split into one `test_<module>.py` per module.
 - Renamed to `pyabs-client` (was `abs-api`): the PyPI distribution and the repository (and the console command, where it carried the old name). The import package is unchanged.
 - Published to PyPI as `pyabs-client`; wrapkit now comes from PyPI.
 - **Breaking:** Python 3.12 is now the minimum supported version (3.10 reached
