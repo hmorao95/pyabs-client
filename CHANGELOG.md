@@ -16,6 +16,23 @@ and this project adheres to [Semantic Versioning](https://semver.org).
   supports them (0.1.0). CI runs on 3.12.
 - Lock refreshed; soupsieve 4.x (security fixes).
 - `KeySpec` is written as a PEP 604 union.
+- Pre-commit hooks are pinned to commit SHAs, with ruff and codespell at the
+  versions in `uv.lock`. New hooks check `pyproject.toml`
+  (validate-pyproject), that `uv.lock` is current (uv-lock) and the GitHub
+  workflows (zizmor, actionlint, check-github-workflows). The end-of-file
+  hook leaves the recorded plain-text answers in `tests/fixtures/` as they
+  are.
+- An `.editorconfig` and a pull-request template are added.
+
+### Security
+
+- Workflow actions are pinned to commit SHAs, and `actions/checkout` no
+  longer leaves the job's GitHub token in the checkout
+  (`persist-credentials: false`); no job pushes. The CI workflow's token is
+  read-only (`permissions: contents: read`), and in the docs workflow only
+  the deploy job may write to Pages.
+- Dependabot proposes only releases at least seven days old (`cooldown`);
+  security updates are not delayed.
 
 ## [0.1.0] - 2026-12-05
 
