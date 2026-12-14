@@ -33,6 +33,13 @@ and this project adheres to [Semantic Versioning](https://semver.org).
   the deploy job may write to Pages.
 - Dependabot proposes only releases at least seven days old (`cooldown`);
   security updates are not delayed.
+- wrapkit is now required at `>=0.5,<0.6` (was `>=0.4,<0.5`, locked at
+  0.4.0), for the security fixes in its 0.4.1. `to_excel` and `--out` with
+  an `.xlsx` file wrote text from the API that starts with `=`, in a cell
+  or a column name, as a live formula, which ran when the file was opened;
+  it is now stored as text. A CLI error outside the expected ones now
+  prints its traceback masked like the log and exits 1, instead of
+  reaching Python's own handler.
 
 ## [0.1.0] - 2026-12-05
 
