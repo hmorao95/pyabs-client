@@ -20,7 +20,7 @@ dependencies = [
     "openpyxl>=3.1",
     "pyarrow>=15.0",
     # Shared plumbing (logging, retries, frames, CLI helpers).
-    "wrapkit>=0.5,<0.6",
+    "wrapkit>=0.6,<0.7",
 ]
 
 [project.optional-dependencies]
