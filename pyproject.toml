@@ -35,7 +35,9 @@ Issues = "https://github.com/hmorao95/pyabs-client/issues"
 "Data source" = "https://www.abs.gov.au/about/data-services/application-programming-interfaces-apis/data-api-user-guide"
 
 [project.scripts]
-pyabs-client = "pyabs.core:main"
+# cli(), not main() directly: the console-script wrapper passes the entry
+# point's return value to sys.exit; cli() returns None.
+pyabs-client = "pyabs.cli:cli"
 
 [dependency-groups]
 dev = [

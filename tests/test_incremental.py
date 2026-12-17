@@ -1,0 +1,74 @@
+"""Tests for :mod:`pyabs.incremental`: ``update_csv`` and ``new_observations``."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import cast
+
+import pandas as pd
+import pytest
+
+from fakes import CPI, CPI_KEY, FakeAbs
+from pyabs import ABS, incremental
+
+
+def test_new_observations(client: ABS, fake: FakeAbs, tmp_path: Path) -> None:
+    """Only new and revised rows come back."""
+    prior = client.data(CPI, CPI_KEY)
+    assert client.new_observations(prior, CPI, CPI_KEY).empty
+    fake.revised = True
+    new = client.new_observations(prior, CPI, CPI_KEY)
+    assert sorted(new["time_period"]) == ["2026-Q3", "2026-Q4"]
+    only_new = client.new_observations(prior, CPI, CPI_KEY, include_revisions=False)
+    assert only_new["time_period"].tolist() == ["2026-Q4"]
+    tidy = client.new_observations(tmp_path / "none.csv", CPI, CPI_KEY, tidy=True)
+    assert len(tidy) == 11
+    assert client.new_observations(prior, CPI, "1.10001.10.99.Q").empty
+    with pytest.raises(ValueError, match="no 'value' column"):
+        client.new_observations(prior, CPI, CPI_KEY, tidy=True)
+
+
+def test_update_csv_lookback(client: ABS, fake: FakeAbs, tmp_path: Path) -> None:
+    """Create, then re-fetch a look-back window and upsert."""
+    path = tmp_path / "cpi.csv"
+    assert len(client.update_csv(path, CPI, CPI_KEY, start="2025-Q3")) == 10
+    assert fake.data_calls()[-1][1]["startPeriod"] == "2025-Q3"
+    assert client.update_csv(path, CPI, CPI_KEY).empty  # nothing changed
+    # The earliest last stored date is 2026-07-01; 730 days before it.
+    assert fake.data_calls()[-1][1]["startPeriod"] == "2024-07-01"
+    fake.revised = True
+    changed = client.update_csv(path, CPI, CPI_KEY, lookback_days=30)
+    assert fake.data_calls()[-1][1]["startPeriod"] == "2026-06-01"
+    assert sorted(changed["time_period"]) == ["2026-Q3", "2026-Q4"]
+    stored = pd.read_csv(path, dtype=str)
+    assert len(stored) == 11
+    revised = stored[
+        stored["key"].eq("1.10001.10.50.Q") & stored["time_period"].eq("2026-Q3")
+    ]
+    assert revised["obs_value"].tolist() == ["103.9"]
+
+
+def test_update_csv_tidy_and_errors(client: ABS, tmp_path: Path) -> None:
+    """Tidy extracts; shape mismatches; empty answers; bad look-backs."""
+    path = tmp_path / "tidy.csv"
+    assert len(client.update_csv(path, CPI, CPI_KEY, tidy=True)) == 10
+    assert client.update_csv(path, CPI, CPI_KEY, tidy=True).empty
+    with pytest.raises(ValueError, match="no 'obs_value' column; is it a long extract"):
+        client.update_csv(path, CPI, CPI_KEY)
+    with pytest.raises(ValueError, match="not wide=True"):
+        client.update_csv(path, CPI, CPI_KEY, wide=True)
+    with pytest.raises(TypeError, match="whole number of days"):
+        client.update_csv(path, CPI, CPI_KEY, tidy=True, lookback_days=cast("int", 1.5))
+    with pytest.raises(ValueError, match="zero or more"):
+        client.update_csv(path, CPI, CPI_KEY, tidy=True, lookback_days=-1)
+    empty = tmp_path / "empty.csv"
+    assert client.update_csv(empty, CPI, "1.10001.10.99.Q").empty
+    assert not empty.exists()
+    assert client.update_csv(path, CPI, "1.10001.10.99.Q", tidy=True).empty
+
+
+def test_lookback_start_without_dates(tmp_path: Path) -> None:
+    """A stored file without dates gives no start."""
+    path = tmp_path / "x.csv"
+    path.write_text("date,region,value,unit\n,50,1,IN\n", "utf-8")
+    assert incremental._lookback_start(path, 10, tidy=True) is None

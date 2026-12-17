@@ -1,14 +1,10 @@
 """
-Module entry point enabling ``python -m pyabs``.
+Run the command-line interface as ``python -m pyabs``.
 
-Running the package as a module delegates to :func:`pyabs.core.main`, which
-launches the Fire-generated command-line interface, the same as the
-``pyabs-client`` console script.
+The ``pyabs-client`` console script runs the same :func:`pyabs.cli.cli`.
 """
 
-from __future__ import annotations
-
-from pyabs.core import main
+from pyabs.cli import cli
 
 if __name__ == "__main__":
-    main()
+    cli()
