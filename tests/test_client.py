@@ -323,11 +323,52 @@ def test_request_headers_decoding_and_no_cache() -> None:
     )
 
 
-def test_default_session() -> None:
+def test_default_session(monkeypatch: pytest.MonkeyPatch) -> None:
     """The default client's session sends the package User-Agent."""
     abs_ = ABS()
-    assert "pyabs-client" in str(abs_.session.headers["User-Agent"])
+    sent: list[dict[str, str]] = []
+
+    def _get(url: str, **kwargs: Any) -> FakeResponse:
+        """Record the headers and answer."""
+        sent.append(kwargs["headers"])
+        return FakeResponse(200, "ok")
+
+    monkeypatch.setattr(abs_.session, "get", _get)
+    abs_._request("data/X/Y")
+    assert sent == [{"User-Agent": abs_.user_agent, "Accept-Encoding": "gzip"}]
+    assert abs_.user_agent.startswith("Mozilla/5.0 (compatible; pyabs-client/")
     assert repr(abs_) == "ABS(timeout=60.0)"
+
+
+def test_caller_session_keeps_its_user_agent() -> None:
+    """A caller's session with a User-Agent of its own keeps it."""
+    assert not ABS.force_user_agent
+    session = FakeSession(FakeResponse(200, "ok"))
+    session.headers["User-Agent"] = "my-app/1.0"
+    _session_client(session)._request("data/X/Y")
+    assert session.calls[0]["headers"] == {"Accept-Encoding": "gzip"}
+
+
+def test_session_ownership(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The client closes a session it created, never one passed in."""
+    closed: list[str] = []
+    session = FakeSession()
+    monkeypatch.setattr(
+        session, "close", lambda: closed.append("caller's"), raising=False
+    )
+    with _session_client(session):
+        pass
+    with ABS() as own:
+        monkeypatch.setattr(own.session, "close", lambda: closed.append("own"))
+    assert closed == ["own"]
+
+
+def test_request_is_logged(caplog: pytest.LogCaptureFixture) -> None:
+    """The request line names the path and the parameters."""
+    session = FakeSession(FakeResponse(200, "ok"))
+    with caplog.at_level("DEBUG", logger="pyabs"):
+        _session_client(session)._request("data/X/Y", [("startPeriod", "2024")])
+    assert "GET data/X/Y startPeriod=2024" in caplog.text
 
 
 def test_no_records_is_empty() -> None:

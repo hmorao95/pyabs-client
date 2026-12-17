@@ -6,7 +6,6 @@ import logging
 from typing import TYPE_CHECKING
 
 import pytest
-from wrapkit import http
 
 from fakes import FakeAbs
 from pyabs import ABS, cli
@@ -15,10 +14,12 @@ if TYPE_CHECKING:
     from collections.abc import Iterator
 
 
+# wrapkit's fixtures: a fresh throttle history and recorded sleeps.
+pytest_plugins = ["wrapkit.testing"]
+
+
 @pytest.fixture(autouse=True)
-def sleeps(
-    request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
-) -> list[float]:
+def sleeps(wrapkit_fresh_throttles: None, wrapkit_sleeps: list[float]) -> list[float]:
     """
     Record wrapkit's sleeps instead of sleeping, on a fresh request budget.
 
@@ -28,17 +29,13 @@ def sleeps(
     to the ABS limit.
 
     Args:
-        request (pytest.FixtureRequest): The test, to spot the ``live`` mark.
-        monkeypatch (pytest.MonkeyPatch): Patches ``time.sleep`` in wrapkit.
+        wrapkit_fresh_throttles (None): Clears the shared throttle state.
+        wrapkit_sleeps (list[float]): The sleeps wrapkit asks for.
 
     Returns:
         list[float]: The sleeps requested, in seconds.
     """
-    slept: list[float] = []
-    if request.node.get_closest_marker("live") is None:
-        http._SHARED.clear()
-        monkeypatch.setattr("wrapkit.http.time.sleep", slept.append)
-    return slept
+    return wrapkit_sleeps
 
 
 @pytest.fixture(autouse=True)

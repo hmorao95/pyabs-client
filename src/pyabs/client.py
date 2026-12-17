@@ -56,15 +56,15 @@ import json  # Structure messages are SDMX-JSON.
 import numbers  # Accepts numpy integers where ints are.
 from collections.abc import Mapping  # Keys and code lists.
 from pathlib import Path  # Cross-platform paths for the outputs.
-from typing import TYPE_CHECKING, Any, Literal, overload
+from typing import TYPE_CHECKING, Any, Literal, overload, override
 
 import pandas as pd  # The tabular data type returned throughout.
-import requests  # HTTP client for the ABS web service.
+from wrapkit.client import BaseClient
 from wrapkit.frames import as_polars as _to_polars
-from wrapkit.http import RateLimit, RetryPolicy, Throttle, get_with_retries, user_agent
+from wrapkit.http import RateLimit, RetryPolicy
 from wrapkit.incremental import read_existing, select_new
 from wrapkit.io import write_frame
-from wrapkit.log import loggable, package_logger
+from wrapkit.log import package_logger
 
 from pyabs.exceptions import ABSError, BlockedError, QueryTooLargeError
 from pyabs.frames import _to_tidy, _to_wide, _typed
@@ -95,6 +95,7 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
     import polars as pl
+    import requests
     from wrapkit.io import FrameFormat
 
     from pyabs.keys import KeySpec
@@ -135,11 +136,10 @@ _THROTTLE_KEY = "data.api.abs.gov.au"
 # Accept header of structure queries (SDMX-JSON 2.0).
 _STRUCTURE_JSON = "application/vnd.sdmx.structure+json"
 
-# Browser-like User-Agent naming this project. The API gateway refuses
-# requests without one (HTTP 403).
-_USER_AGENT = user_agent(
-    "pyabs-client", "0.1", "https://github.com/hmorao95/pyabs-client"
-)
+# Retries: server errors and dropped connections only. A 429 (not seen) would
+# mean the service wants fewer requests: retrying would not help. The
+# constructor's ``max_retries`` sets the count.
+_RETRY_POLICY = RetryPolicy(statuses=frozenset({500, 502, 503, 504}))
 
 # The body of a 404 that means "the query matched nothing".
 _NO_RECORDS = "NoRecordsFound"
@@ -185,6 +185,39 @@ def _error_text(resp: requests.Response) -> str:
     return text[:300] or resp.reason or "no details"
 
 
+def _no_records(resp: requests.Response) -> bool:
+    """
+    Tell whether an answer is the service's "the query matched nothing".
+
+    Args:
+        resp (requests.Response): An answer.
+
+    Returns:
+        bool: True for a 404 whose message starts with ``NoRecordsFound``.
+    """
+    return resp.status_code == 404 and _error_text(resp).startswith(_NO_RECORDS)  # ruff: ignore[magic-value-comparison] - HTTP 404
+
+
+def _http_error(resp: requests.Response, path: str) -> ABSError:
+    """
+    Build the error of a refused request, with advice where it helps.
+
+    Args:
+        resp (requests.Response): The failed answer.
+        path (str): The path requested.
+
+    Returns:
+        ABSError: :class:`QueryTooLargeError` for a data query that timed out
+        or was too large (HTTP 500 or 504), otherwise :class:`ABSError`.
+    """
+    msg = f"ABS API error (HTTP {resp.status_code}) for {path}: {_error_text(resp)}"
+    if resp.status_code in {500, 504} and path.startswith("data/"):
+        return QueryTooLargeError(f"{msg}. {_TOO_LARGE_ADVICE}")
+    if resp.status_code == 429:  # ruff: ignore[magic-value-comparison] - HTTP 429
+        msg += ". The ABS asks for fewer requests; wait before trying again."
+    return ABSError(msg)
+
+
 def _is_blocked(resp: requests.Response) -> bool:
     """
     Tell whether the API gateway refused a request before the service saw it.
@@ -206,7 +239,7 @@ def _is_blocked(resp: requests.Response) -> bool:
 # --------------------------------------------------------------------------- #
 # Client
 # --------------------------------------------------------------------------- #
-class ABS:
+class ABS(BaseClient):
     """
     Client for the ABS Data API (beta).
 
@@ -219,6 +252,10 @@ class ABS:
     request a second (:data:`ABS_LIMIT`). The API stops a query after 30
     seconds and refuses answers over 10 MB: a data query that hits either
     raises :class:`QueryTooLargeError`, asking for a narrower key or period.
+
+    The session (closed by :meth:`close` or a ``with`` block when the client
+    created it), the User-Agent, the timeout, the throttle and the retries
+    come from :class:`wrapkit.client.BaseClient`.
 
     Args:
         timeout (float): Per-request timeout in seconds.
@@ -233,6 +270,19 @@ class ABS:
             will likely time out again.
         session (requests.Session | None): Optional pre-configured session.
     """
+
+    distribution = _DIST
+    project_url = "https://github.com/hmorao95/pyabs-client"
+    default_base_url = BASE_URL
+    default_timeout = 60.0
+    rate_limit = ABS_LIMIT
+    throttle_key = _THROTTLE_KEY
+    retry_policy = _RETRY_POLICY
+    logger = _log
+    error_class = ABSError
+    # The API gateway refuses requests without a User-Agent (HTTP 403). The
+    # client's is sent unless a caller's session has one of its own
+    # (force_user_agent stays False).
 
     def __init__(
         self,
@@ -252,36 +302,49 @@ class ABS:
             max_retries (int): Retries for 5xx answers and transport errors.
             session (requests.Session | None): Optional pre-built HTTP session.
         """
-        self.timeout = timeout
-        # A 429 (not seen) would mean the service wants fewer requests:
-        # retrying would not help, so only server errors are retried.
-        self._policy = RetryPolicy(
-            max_retries=max_retries, statuses=frozenset({500, 502, 503, 504})
-        )
-        if session is None:
-            session = requests.Session()
-            session.headers["User-Agent"] = _USER_AGENT
-        self.session = session
-        self._throttle = Throttle(
-            requests_per_second, _log, limit=ABS_LIMIT, key=_THROTTLE_KEY
+        super().__init__(
+            timeout=timeout,
+            requests_per_second=requests_per_second,
+            max_retries=max_retries,
+            session=session,
         )
         # Per-client, in-memory memos of the dataflow list and structure
         # messages (reference metadata); nothing is written to disk.
         self._flows: pd.DataFrame | None = None
         self._structures: dict[tuple[str, str, str | None], _Structure] = {}
 
-    def __repr__(self) -> str:
-        """
-        Describe the client.
-
-        Returns:
-            str: ``ABS(timeout=...)``.
-        """
-        return f"ABS(timeout={self.timeout!r})"
-
     # ------------------------------------------------------------------ #
     # HTTP
     # ------------------------------------------------------------------ #
+    @override
+    def _check(self, resp: requests.Response, label: str) -> None:
+        """
+        Raise for a gateway block or an HTTP error, except "no records".
+
+        A 404 ``NoRecordsFound`` means that the query matched nothing;
+        :meth:`_request` decides whether that is an error.
+
+        Args:
+            resp (requests.Response): The answer.
+            label (str): The path requested.
+
+        Raises:
+            BlockedError: If the API gateway refused the request.
+            ABSError: For another error status (:class:`QueryTooLargeError`
+                for a data query that timed out or was too large).
+        """  # ruff: ignore[docstring-extraneous-exception] - built by _http_error
+        if _is_blocked(resp):
+            msg = (
+                f"The ABS API gateway refused {label} (HTTP 403: "
+                f"{_error_text(resp)}). It refuses requests without a "
+                "User-Agent header and paths it does not serve; check the "
+                "session's headers and the path."
+            )
+            raise BlockedError(msg)
+        if resp.status_code >= 400 and not _no_records(resp):  # ruff: ignore[magic-value-comparison] - HTTP error statuses
+            error = _http_error(resp, label)
+            raise error
+
     def _request(
         self,
         path: str,
@@ -295,7 +358,7 @@ class ABS:
 
         Waits its turn under :data:`ABS_LIMIT`, calls the service (retrying
         5xx answers and dropped connections) and turns an HTTP error into a
-        short message. Nothing is stored on disk.
+        short message (:meth:`_check`). Nothing is stored on disk.
 
         Args:
             path (str): Path below the base URL, e.g. ``"dataflow/ABS"``.
@@ -308,49 +371,22 @@ class ABS:
             str: The body.
 
         Raises:
-            BlockedError: If the API gateway refused the request.
-            QueryTooLargeError: If a data query timed out or was too large.
-            ABSError: If the service answers with another HTTP error.
-        """
-        url = f"{BASE_URL}/{path}"
+            ABSError: If the service answers "no records" and ``missing_ok``
+                is off (a gateway block raises :class:`BlockedError`, a data
+                query that timed out or was too large
+                :class:`QueryTooLargeError`, from :meth:`_check`).
+        """  # ruff: ignore[docstring-extraneous-exception] - built by _http_error
         headers = {"Accept-Encoding": "gzip"}
         if structure:
             headers["Accept"] = _STRUCTURE_JSON
-        if "User-Agent" not in self.session.headers:
-            headers["User-Agent"] = _USER_AGENT
-        _log.debug("GET %s %s", path, loggable(params, ()))
-        resp = get_with_retries(
-            self.session,
-            url,
-            policy=self._policy,
-            throttle=self._throttle,
-            logger=_log,
-            label=path,
-            params=list(params),
-            headers=headers,
-            timeout=self.timeout,
-        )
-        if _is_blocked(resp):
-            msg = (
-                f"The ABS API gateway refused {path} (HTTP 403: "
-                f"{_error_text(resp)}). It refuses requests without a "
-                "User-Agent header and paths it does not serve; check the "
-                "session's headers and the path."
-            )
-            raise BlockedError(msg)
+        resp = self._send("GET", path, params=list(params), headers=headers, label=path)
         if resp.status_code >= 400:  # ruff: ignore[magic-value-comparison] - HTTP error statuses
-            detail = _error_text(resp)
-            not_found = resp.status_code == 404  # ruff: ignore[magic-value-comparison] - HTTP 404
-            if missing_ok and not_found and detail.startswith(_NO_RECORDS):
+            # Only a 404 NoRecordsFound gets past _check.
+            if missing_ok:
                 _log.debug("No records for %s", path)
                 return ""
-            msg = f"ABS API error (HTTP {resp.status_code}) for {path}: {detail}"
-            if resp.status_code in {500, 504} and path.startswith("data/"):
-                msg = f"{msg}. {_TOO_LARGE_ADVICE}"
-                raise QueryTooLargeError(msg)
-            if resp.status_code == 429:  # ruff: ignore[magic-value-comparison] - HTTP 429
-                msg += ". The ABS asks for fewer requests; wait before trying again."
-            raise ABSError(msg)
+            error = _http_error(resp, path)
+            raise error
         return resp.content.decode("utf-8-sig", errors="replace")
 
     # ------------------------------------------------------------------ #

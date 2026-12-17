@@ -21,9 +21,9 @@ Layout:
   - `__main__.py`: only enables `python -m pyabs` (runs `cli.cli`).
   - `cli.py`: the Fire CLI (`_Cli`, `main()`) and the console-script entry
     point `cli()`.
-  - `client.py`: the `ABS` client, the only module that makes HTTP requests,
-    with the retries, the throttle, the error texts and the constants
-    (`BASE_URL`, `ABS_LIMIT`).
+  - `client.py`: the `ABS` client (a subclass of wrapkit's `BaseClient`), the
+    only module that makes HTTP requests, with the error texts and the
+    constants (`BASE_URL`, `ABS_LIMIT`).
   - `exceptions.py`: `ABSError`, `QueryTooLargeError`, `BlockedError`, and
     wrapkit's `RateLimitError`, re-exported.
   - `models.py`: `Availability` and the parsed structure records.
@@ -43,11 +43,20 @@ Layout:
 - `outputs/`: default destination for CLI extracts (contents gitignored).
 
 Shared plumbing comes from [`wrapkit`](https://github.com/hmorao95/wrapkit),
-a PyPI dependency (`wrapkit>=0.7,<0.8`): the package logger and CLI log
-handlers; retries, the throttle and the User-Agent; the tidy frame and
+a PyPI dependency (`wrapkit>=0.7,<0.8`): the client base class
+(`wrapkit.client.BaseClient`: the session, `close` and `with`, the
+User-Agent, the base URL, the timeout, the throttle and the retries); the
+package logger and CLI log handlers; the tidy frame and
 polars conversion; the incremental helpers; the file writer, the Fire
 helpers and the `main()` runner. Fix shared bugs there, release it to PyPI, then
 bump the requirement here.
+
+`ABS` declares its settings as `BaseClient` class attributes (`ABS_LIMIT`,
+the throttle key, the 5xx-only `RetryPolicy`, the logger, `ABSError`;
+`force_user_agent` stays off, so a caller's session keeps a User-Agent of
+its own) and overrides one documented hook, `_check` (gateway blocks and
+HTTP errors, leaving a 404 `NoRecordsFound` to `_request`). It exposes no
+`cache_dir`, so wrapkit's cache stays off.
 
 What stays here: the period-label parser, dataflow-reference and key
 handling (with the 5,000-character check), the SDMX-JSON structure and
@@ -184,8 +193,9 @@ requests.
 - **Exceptions**: assign the message to a `msg` variable, then `raise` (ruff
   `EM`). Service errors are `ABSError` (a `RuntimeError`).
 - **HTTP**: every request goes through the single `ABS._request` choke
-  point. It handles the throttle, retries, headers, decoding, "no records"
-  (`missing_ok`), gateway blocks, oversized queries and error messages. Tests
+  point, which sends it with `BaseClient._send` (the throttle, the retries
+  and `_check`: gateway blocks, oversized queries and error messages) and
+  handles the headers, decoding and "no records" (`missing_ok`). Tests
   mock that method (or put a fake session underneath); never hit the network
   in the default test run.
 - **No caching**: never store API answers on disk; do not add a response
@@ -200,8 +210,10 @@ requests.
   routes paths to fixtures and treats unknown data paths as "no records"; it
   ignores `startPeriod`, so assert on the parameters sent) by monkeypatching
   `ABS._request` (the `client` fixture), or pass a `FakeSession`.
-- `tests/conftest.py` records wrapkit's sleeps and clears the shared throttle
-  state, so the spacing costs nothing in tests.
+- `tests/conftest.py` loads `wrapkit.testing` (`pytest_plugins`); its
+  autouse `sleeps` fixture records wrapkit's sleeps (`wrapkit_sleeps`) and
+  clears the shared throttle state (`wrapkit_fresh_throttles`), so the
+  spacing costs nothing in tests.
 - New fixtures: keep them small, credit the ABS and list them in
   `tests/fixtures/NOTICE.md`, saying whether they were trimmed or adapted.
 - CLI tests drive fire directly: `fire.Fire(cli._Cli, command=[...])`.
