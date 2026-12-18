@@ -1,13 +1,13 @@
-"""Tests for :mod:`pyabs.periods`: period labels, starts and bounds."""
+"""This module tests :mod:`pyabs.periods`: period labels, starts and bounds."""
 
-from __future__ import annotations
+from __future__ import annotations  # For postponed evaluation of annotations
 
-import datetime as dt
+import datetime as dt  # For date and datetime bounds
 
-import pandas as pd
-import pytest
+import pandas as pd  # For the expected timestamps
+import pytest  # For parametrisation and raises
 
-from pyabs import parse_period, periods
+from pyabs import parse_period, periods  # For the period helpers under test
 
 
 @pytest.mark.parametrize(
@@ -25,19 +25,19 @@ from pyabs import parse_period, periods
     ],
 )
 def test_parse_period(label: str, expected: str) -> None:
-    """Each frequency's label maps to the first day of its period."""
+    """This function checks that each frequency's label maps to the first day of its period."""
     assert parse_period(label) == pd.Timestamp(expected)
 
 
 @pytest.mark.parametrize("label", ["2024-13", "2024Q2", "2025-W53", "2024-02-30", "24"])
 def test_parse_period_rejects(label: str) -> None:
-    """Labels that are not periods are rejected."""
+    """This function checks that labels that are not periods are rejected."""
     with pytest.raises(ValueError, match="Cannot parse period"):
         parse_period(label)
 
 
 def test_bounds() -> None:
-    """Bounds keep their labels; dates become ISO days."""
+    """This function checks that bounds keep their labels; dates become ISO days."""
     assert periods._bound(None, "start") is None
     assert periods._bound(" 2024-q2 ", "start") == "2024-Q2"
     assert periods._bound(dt.date(2024, 6, 3), "start") == "2024-06-03"

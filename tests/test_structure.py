@@ -1,18 +1,23 @@
-"""Tests for :mod:`pyabs.structure`: parsing structure messages and constraints."""
+"""This module tests :mod:`pyabs.structure`: parsing structure messages and constraints."""
 
-from __future__ import annotations
+from __future__ import annotations  # For postponed evaluation of annotations
 
-import json
+import json  # For editing structure messages
 
-import pandas as pd
-import pytest
+import pandas as pd  # For the expected timestamps
+import pytest  # For raises
 
-from fakes import load
-from pyabs import ABSError, keys, models, structure
+from fakes import load  # For reading fixtures
+from pyabs import (
+    ABSError,  # For the malformed-message error
+    keys,  # For parsing flow references
+    models,  # For the record types
+    structure,  # For the structure helpers under test
+)
 
 
 def test_structure_errors() -> None:
-    """Messages without the dataflow or a data structure are errors."""
+    """This function checks that messages without the dataflow or a data structure are errors."""
     text = load("structure_cpi.json")
     with pytest.raises(ABSError, match="sent no dataflow ABS,LF"):
         structure._parse_structure(text, keys._flow("LF"))
@@ -28,7 +33,7 @@ def test_structure_errors() -> None:
 
 
 def test_helpers_fallbacks() -> None:
-    """URNs, names, concepts and timestamps fall back sensibly."""
+    """This function checks that URNs, names, concepts and timestamps fall back sensibly."""
     assert structure._urn("urn:x.Codelist=ABS:CL_FREQ(1.0.0)") == (
         "ABS",
         "CL_FREQ",
@@ -54,7 +59,7 @@ def test_helpers_fallbacks() -> None:
 
 
 def test_current_constraint_choice() -> None:
-    """In force beats ended or not yet started; else the latest to start."""
+    """This function checks that a constraint in force beats one ended or not yet started, else the latest to start wins."""
     old = {"id": "A", "role": "Actual", "validFrom": "2020-01-01T00:00:00",
            "validTo": "2020-06-01T00:00:00"}  # fmt: skip
     now = {"id": "B", "role": "Actual", "validFrom": "2021-01-01T00:00:00"}

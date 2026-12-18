@@ -1,5 +1,5 @@
 """
-Tests for :mod:`pyabs.client`: dataflows, structure, availability, data, HTTP.
+This module tests :mod:`pyabs.client`: dataflows, structure, availability, data, HTTP.
 
 The tests never touch the network: a small in-memory ABS service (``fakes.py``)
 answers the client with SDMX-JSON structure messages and SDMX-CSV answers
@@ -8,34 +8,40 @@ fed to the client by monkeypatching :meth:`ABS._request` (the single HTTP choke
 point), or a fake ``requests.Session`` is put underneath it.
 """
 
-from __future__ import annotations
+from __future__ import annotations  # For postponed evaluation of annotations
 
-import json
-import logging
-from pathlib import Path
-from typing import Any, cast
+import json  # For decoding structure bodies
+import logging  # For capturing retry warnings
+from pathlib import Path  # For the temporary file paths
+from typing import Any, cast  # For loose values and casts
 
-import numpy as np
-import pandas as pd
-import pytest
-import requests
+import numpy as np  # For numpy counts and NaN checks
+import pandas as pd  # For the expected timestamps
+import pytest  # For monkeypatching, log capture and raises
+import requests  # For the response and session types
 
-from fakes import CPI, CPI_KEY, DIMS, FakeAbs, load
-from pyabs import (
-    ABS,
-    ABS_LIMIT,
-    BASE_URL,
-    ABSError,
-    BlockedError,
-    QueryTooLargeError,
-    RateLimitError,
+from fakes import (
+    CPI,  # For the CPI dataflow
+    CPI_KEY,  # For a CPI series key
+    DIMS,  # For the CPI dimensions
+    FakeAbs,  # For the fake service type
+    load,  # For reading fixtures
 )
-from pyabs import client as client_module
-from pyabs import structure as structure_module
+from pyabs import (
+    ABS,  # For the client under test
+    ABS_LIMIT,  # For the request limit
+    BASE_URL,  # For the API root
+    ABSError,  # For the service error
+    BlockedError,  # For the gateway-block error
+    QueryTooLargeError,  # For the too-large-query error
+    RateLimitError,  # For the rate-limit error
+)
+from pyabs import client as client_module  # For the gateway-block check
+from pyabs import structure as structure_module  # For the code checks
 
 
 def test_long_key_never_sent(client: ABS, fake: FakeAbs) -> None:
-    """A key over 5,000 characters is refused before any request."""
+    """This function checks that a key over 5,000 characters is refused before any request."""
     regions = "+".join(str(i) for i in range(2000))
     with pytest.raises(ValueError, match="at most 5,000"):
         client.data(CPI, f"1.10001.10.{regions}.Q")
@@ -43,7 +49,7 @@ def test_long_key_never_sent(client: ABS, fake: FakeAbs) -> None:
 
 
 def test_dataflows(client: ABS, fake: FakeAbs) -> None:
-    """The dataflow list, with search, fetched once."""
+    """This function checks the dataflow list, with search, fetched once."""
     flows = client.dataflows()
     assert list(flows.columns) == ["agency", "flow", "version", "name"]
     assert len(flows) == 6
@@ -56,7 +62,7 @@ def test_dataflows(client: ABS, fake: FakeAbs) -> None:
 
 
 def test_dimensions(client: ABS, fake: FakeAbs) -> None:
-    """Dimensions in key order, with concept names and code counts."""
+    """This function checks the dimensions in key order, with concept names and code counts."""
     dims = client.dimensions("CPI")
     assert dims["dimension"].tolist() == DIMS
     assert dims["position"].tolist() == list(range(1, 6))
@@ -73,7 +79,7 @@ def test_dimensions(client: ABS, fake: FakeAbs) -> None:
 
 
 def test_structure_parts(client: ABS) -> None:
-    """The DSD, code list versions and the constraint in force."""
+    """This function checks the DSD, code list versions and the constraint in force."""
     spec = client._structure(CPI)
     assert spec.name == "Consumer Price Index (CPI)"
     assert spec.dimensions[3].codelist == ("ABS", "CL_CPI_REGION", "1.1.0")
@@ -84,7 +90,7 @@ def test_structure_parts(client: ABS) -> None:
 
 
 def test_codes(client: ABS) -> None:
-    """Codes with data by default; every code on request; attributes too."""
+    """This function checks that codes with data come by default, every code on request, and attributes too."""
     assert client.codes(CPI, "index")["code"].tolist() == ["131181"]
     assert len(client.codes(CPI, "INDEX", with_data=False)) == 4
     assert client.codes(CPI, "region", search="syd")["name"].tolist() == ["Sydney"]
@@ -96,7 +102,7 @@ def test_codes(client: ABS) -> None:
 
 
 def test_client_build_key_checks_codes(client: ABS) -> None:
-    """Codes are checked against the code lists, with a hint for case."""
+    """This function checks that codes are checked against the code lists, with a hint for case."""
     assert client.build_key(CPI, {"region": ["50", "1"], "freq": "Q"}) == "...50+1.Q"
     with pytest.raises(ValueError, match=r"'q' is not a code.*Did you mean 'Q'"):
         client.build_key(CPI, {"freq": "q"})
@@ -107,7 +113,7 @@ def test_client_build_key_checks_codes(client: ABS) -> None:
 
 
 def test_availability(client: ABS, fake: FakeAbs) -> None:
-    """The constraint in force: update time, count, range and codes."""
+    """This function checks the constraint in force: update time, count, range and codes."""
     avail = client.availability("CPI")
     assert avail.flow == CPI
     assert avail.updated == pd.Timestamp("2026-11-25T01:00:00Z")
@@ -123,7 +129,7 @@ def test_availability(client: ABS, fake: FakeAbs) -> None:
 
 
 def test_availability_of_a_key(client: ABS, fake: FakeAbs) -> None:
-    """A key's availability is computed by the service, without update time."""
+    """This function checks that a key's availability is computed by the service, without update time."""
     avail = client.availability(CPI, CPI_KEY)
     assert avail.updated is None
     assert avail.observations == 626
@@ -132,7 +138,7 @@ def test_availability_of_a_key(client: ABS, fake: FakeAbs) -> None:
 
 
 def test_availability_missing(client: ABS, monkeypatch: pytest.MonkeyPatch) -> None:
-    """No actual constraint is an error; a structure without one has no counts."""
+    """This function checks that no actual constraint is an error; a structure without one has no counts."""
     text = load("constraints_cpi.json").replace('"Actual"', '"Allowed"')
     monkeypatch.setattr(ABS, "_request", lambda *a, **k: text)
     with pytest.raises(ABSError, match="no availability"):
@@ -145,7 +151,7 @@ def test_availability_missing(client: ABS, monkeypatch: pytest.MonkeyPatch) -> N
 
 
 def test_data_long_frame(client: ABS, fake: FakeAbs) -> None:
-    """The long frame: key, codes and labels, period, date, value, attributes."""
+    """This function checks the long frame: key, codes and labels, period, date, value, attributes."""
     frame = client.data(CPI, CPI_KEY, start="2025-Q3")
     assert list(frame.columns[:5]) == [
         "key",
@@ -181,7 +187,7 @@ def test_data_long_frame(client: ABS, fake: FakeAbs) -> None:
 
 
 def test_data_codes_only(client: ABS, fake: FakeAbs) -> None:
-    """labels=False asks for csvfile (SDMX-CSV 1.0) and has no label columns."""
+    """This function checks that labels=False asks for csvfile (SDMX-CSV 1.0) and has no label columns."""
     frame = client.data("CPI", CPI_KEY, labels=False)
     assert not any(c.endswith("_label") for c in frame.columns)
     assert list(frame.columns[:3]) == ["key", "measure", "index"]
@@ -190,7 +196,7 @@ def test_data_codes_only(client: ABS, fake: FakeAbs) -> None:
 
 
 def test_data_mapping_key(client: ABS, fake: FakeAbs) -> None:
-    """A mapping fetches the structure once, then the data."""
+    """This function checks that a mapping fetches the structure once, then the data."""
     values = {"measure": "1", "index": "10001", "tsest": "10",
               "region": ["50", "1"], "freq": "Q"}  # fmt: skip
     assert len(client.data("CPI", values)) == 10
@@ -203,7 +209,7 @@ def test_data_mapping_key(client: ABS, fake: FakeAbs) -> None:
 
 
 def test_data_pinned_version_and_counts(client: ABS, fake: FakeAbs) -> None:
-    """A pinned version goes into the path; counts become parameters."""
+    """This function checks that a pinned version goes into the path; counts become parameters."""
     fake.data[f"data/{CPI},2.0.0/{CPI_KEY}"] = "cpi_quarterly.csv"
     client.data(
         f"{CPI},2.0.0", CPI_KEY, end="2026", first_n=cast("int", np.int64(2)), last_n=3
@@ -222,7 +228,7 @@ def test_data_pinned_version_and_counts(client: ABS, fake: FakeAbs) -> None:
 def test_data_all_series_warns(
     client: ABS, fake: FakeAbs, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """No key asks for 'all' with a warning; nothing matching is empty."""
+    """This function checks that no key asks for 'all' with a warning; nothing matching is empty."""
     with caplog.at_level(logging.WARNING, logger="pyabs"):
         assert client.data(CPI).empty
     assert "can pass the API's 30 s or 10 MB limit" in caplog.text
@@ -232,7 +238,7 @@ def test_data_all_series_warns(
 
 
 def test_data_argument_errors(client: ABS) -> None:
-    """Bad bounds, counts and shapes are refused before any request."""
+    """This function checks that bad bounds, counts and shapes are refused before any request."""
     with pytest.raises(ValueError, match="is after end"):
         client.data(CPI, CPI_KEY, start="2025-02", end="2025-01")
     with pytest.raises(ValueError, match="first_n must be a positive whole number"):
@@ -245,7 +251,7 @@ def test_data_argument_errors(client: ABS) -> None:
 
 
 def test_mixed_frequencies_units(client: ABS) -> None:
-    """Months and years; a quoted label with a comma; a missing value."""
+    """This function checks months and years; a quoted label with a comma; a missing value."""
     frame = client.data(CPI, "1.10001.10.50.M+A")
     assert frame["key"].tolist() == [
         "1.10001.10.50.A",
@@ -270,12 +276,12 @@ def test_mixed_frequencies_units(client: ABS) -> None:
 
 
 class FakeResponse:
-    """A minimal stand-in for :class:`requests.Response`."""
+    """This class is a minimal stand-in for :class:`requests.Response`."""
 
     def __init__(
         self, status: int, text: str = "", headers: dict[str, str] | None = None
     ) -> None:
-        """Set up the fake."""
+        """This method sets up the fake."""
         self.status_code = status
         self.text = text
         self.content = text.encode("utf-8")
@@ -284,27 +290,27 @@ class FakeResponse:
 
 
 class FakeSession:
-    """Answers GETs from a queue of responses and records the calls."""
+    """This class answers GETs from a queue of responses and records the calls."""
 
     def __init__(self, *responses: FakeResponse) -> None:
-        """Set up the fake."""
+        """This method sets up the fake."""
         self.responses = list(responses)
         self.calls: list[dict[str, Any]] = []
         self.headers: dict[str, str] = {}
 
     def get(self, url: str, **kwargs: Any) -> FakeResponse:
-        """Return the next queued response."""
+        """This method returns the next queued response."""
         self.calls.append({"url": url, **kwargs})
         return self.responses.pop(0)
 
 
 def _session_client(session: FakeSession, **kwargs: Any) -> ABS:
-    """Build a client on a fake session (the throttle's sleeps are recorded)."""
+    """This function builds a client on a fake session (the throttle's sleeps are recorded)."""
     return ABS(session=cast("requests.Session", session), **kwargs)
 
 
 def test_request_headers_decoding_and_no_cache() -> None:
-    """User-Agent, gzip and the JSON Accept are sent; nothing is cached."""
+    """This function checks that User-Agent, gzip and the JSON Accept are sent; nothing is cached."""
     body = "﻿STRUCTURE,X\nDATAFLOW,Ngunnawal\n"
     session = FakeSession(FakeResponse(200, body), FakeResponse(200, "{}"))
     abs_ = _session_client(session)
@@ -324,12 +330,12 @@ def test_request_headers_decoding_and_no_cache() -> None:
 
 
 def test_default_session(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The default client's session sends the package User-Agent."""
+    """This function checks that the default client's session sends the package User-Agent."""
     abs_ = ABS()
     sent: list[dict[str, str]] = []
 
     def _get(url: str, **kwargs: Any) -> FakeResponse:
-        """Record the headers and answer."""
+        """This function records the headers and answers."""
         sent.append(kwargs["headers"])
         return FakeResponse(200, "ok")
 
@@ -341,7 +347,7 @@ def test_default_session(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_caller_session_keeps_its_user_agent() -> None:
-    """A caller's session with a User-Agent of its own keeps it."""
+    """This function checks that a caller's session with a User-Agent of its own keeps it."""
     assert not ABS.force_user_agent
     session = FakeSession(FakeResponse(200, "ok"))
     session.headers["User-Agent"] = "my-app/1.0"
@@ -350,7 +356,7 @@ def test_caller_session_keeps_its_user_agent() -> None:
 
 
 def test_session_ownership(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The client closes a session it created, never one passed in."""
+    """This function checks that the client closes a session it created, never one passed in."""
     closed: list[str] = []
     session = FakeSession()
     monkeypatch.setattr(
@@ -364,7 +370,7 @@ def test_session_ownership(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_request_is_logged(caplog: pytest.LogCaptureFixture) -> None:
-    """The request line names the path and the parameters."""
+    """This function checks that the request line names the path and the parameters."""
     session = FakeSession(FakeResponse(200, "ok"))
     with caplog.at_level("DEBUG", logger="pyabs"):
         _session_client(session)._request("data/X/Y", [("startPeriod", "2024")])
@@ -372,7 +378,7 @@ def test_request_is_logged(caplog: pytest.LogCaptureFixture) -> None:
 
 
 def test_no_records_is_empty() -> None:
-    """A 404 NoRecordsFound is empty with missing_ok, an error without."""
+    """This function checks that a 404 NoRecordsFound is empty with missing_ok, an error without."""
     nothing = load("no_records.txt")
     session = FakeSession(FakeResponse(404, nothing), FakeResponse(404, nothing))
     abs_ = _session_client(session)
@@ -382,7 +388,7 @@ def test_no_records_is_empty() -> None:
 
 
 def test_http_errors_are_short() -> None:
-    """Error answers become one short line, with advice where it helps."""
+    """This function checks that error answers become one short line, with advice where it helps."""
     session = FakeSession(
         FakeResponse(404, load("no_dataflow.txt")),
         FakeResponse(403, load("not_enough_keys.txt")),
@@ -423,7 +429,7 @@ def test_http_errors_are_short() -> None:
 def test_too_large_is_retried_once_then_explained(
     response: FakeResponse, sleeps: list[float]
 ) -> None:
-    """A 504 or 500 on data is retried once, then advises a narrower query."""
+    """This function checks that a 504 or 500 on data is retried once, then advises a narrower query."""
     session = FakeSession(response, response)
     with pytest.raises(QueryTooLargeError, match="Narrow the key") as info:
         _session_client(session)._request("data/ABS,CPI/all")
@@ -439,7 +445,7 @@ def test_too_large_is_retried_once_then_explained(
     ],
 )
 def test_gateway_block_is_a_clear_error(response: FakeResponse) -> None:
-    """The gateway's 403 is raised at once and names the User-Agent."""
+    """This function checks that the gateway's 403 is raised at once and names the User-Agent."""
     session = FakeSession(response)
     with pytest.raises(BlockedError, match="User-Agent"):
         _session_client(session)._request("data/X/Y")
@@ -447,7 +453,7 @@ def test_gateway_block_is_a_clear_error(response: FakeResponse) -> None:
 
 
 def test_a_plain_403_is_not_a_block() -> None:
-    """The service's own 403 (wrong number of key values) is a normal error."""
+    """This function checks that the service's own 403 (wrong number of key values) is a normal error."""
     resp = FakeResponse(403, load("not_enough_keys.txt"))
     assert not client_module._is_blocked(cast("requests.Response", resp))
     assert not client_module._is_blocked(
@@ -456,7 +462,7 @@ def test_a_plain_403_is_not_a_block() -> None:
 
 
 def test_server_errors_are_retried_but_429_is_not(sleeps: list[float]) -> None:
-    """A 503 is retried (each attempt throttled); a 429 is raised at once."""
+    """This function checks that a 503 is retried (each attempt throttled); a 429 is raised at once."""
     session = FakeSession(FakeResponse(503, "busy"), FakeResponse(200, "ok"))
     assert _session_client(session)._request("data/X/Y") == "ok"
     assert len(session.calls) == 2
@@ -467,7 +473,7 @@ def test_server_errors_are_retried_but_429_is_not(sleeps: list[float]) -> None:
 
 
 def test_rate_limit_default_and_ceiling() -> None:
-    """One a second by default; slower is kept, faster raises."""
+    """This function checks the rate: one a second by default; slower is kept, faster raises."""
     assert ABS_LIMIT.requests_per_second == 1
     assert ABS_LIMIT.interval == pytest.approx(1.0)
     assert "no published rate" in ABS_LIMIT.source
@@ -480,12 +486,12 @@ def test_rate_limit_default_and_ceiling() -> None:
 
 @pytest.mark.parametrize("rate", [None, 0])
 def test_rate_limit_cannot_be_disabled(rate: float | None) -> None:
-    """``None`` and ``0`` mean the limit's rate, not "no throttle"."""
+    """This function checks that ``None`` and ``0`` mean the limit's rate, not "no throttle"."""
     assert ABS(requests_per_second=rate)._throttle.interval == pytest.approx(1.0)
 
 
 def test_every_request_waits_on_shared_throttle(sleeps: list[float]) -> None:
-    """Every request, structure or data, waits; clients share one budget."""
+    """This function checks that every request, structure or data, waits; clients share one budget."""
     first = FakeSession(FakeResponse(200, "a"))
     second = FakeSession(FakeResponse(200, "b"), FakeResponse(200, "c"))
     assert _session_client(first)._request("dataflow/ABS", structure=True) == "a"
@@ -498,7 +504,7 @@ def test_every_request_waits_on_shared_throttle(sleeps: list[float]) -> None:
 
 
 def test_writers(client: ABS, tmp_path: Path) -> None:
-    """CSV, Excel, Parquet and JSON."""
+    """This function checks the CSV, Excel, Parquet and JSON writers."""
     assert client.to_csv(tmp_path / "a.csv", CPI, CPI_KEY).exists()
     assert client.to_excel(tmp_path / "a.xlsx", CPI, CPI_KEY, tidy=True).exists()
     assert client.to_parquet(tmp_path / "a.parquet", CPI, CPI_KEY, wide=True).exists()

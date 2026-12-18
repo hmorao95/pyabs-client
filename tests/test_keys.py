@@ -1,16 +1,16 @@
-"""Tests for :mod:`pyabs.keys`: dataflow references and series keys."""
+"""This module tests :mod:`pyabs.keys`: dataflow references and series keys."""
 
-from __future__ import annotations
+from __future__ import annotations  # For postponed evaluation of annotations
 
-import numpy as np
-import pytest
+import numpy as np  # For a numpy integer code
+import pytest  # For raises
 
-from fakes import CPI, DIMS
-from pyabs import MAX_KEY_LENGTH, build_key, keys
+from fakes import CPI, DIMS  # For the CPI dataflow and dims
+from pyabs import MAX_KEY_LENGTH, build_key, keys  # For the key helpers under test
 
 
 def test_flow_references() -> None:
-    """Bare ids belong to ABS; AGENCY,ID and AGENCY,ID,VERSION; case is kept."""
+    """This function checks that bare ids belong to ABS, that AGENCY,ID and AGENCY,ID,VERSION parse, and that case is kept."""
     bare = keys._flow("CPI")
     assert bare == keys._Flow("ABS", "CPI", None)
     assert bare.data_ref() == "ABS,CPI"
@@ -26,7 +26,7 @@ def test_flow_references() -> None:
 
 
 def test_build_key() -> None:
-    """Keys follow the dimension order; missing dimensions are wildcards."""
+    """This function checks that keys follow the dimension order; missing dimensions are wildcards."""
     assert build_key(DIMS, {"region": ["50", "1"], "Measure": "1"}) == "1...50+1."
     assert build_key(DIMS, {"freq": "Q", "tsest": None}) == "....Q"
     assert build_key(DIMS, {"index": 10001, "tsest": np.int64(10)}) == ".10001.10.."
@@ -36,7 +36,7 @@ def test_build_key() -> None:
 
 
 def test_key_text_and_length() -> None:
-    """Key strings lose blanks; 'all' means every series; long keys are refused."""
+    """This function checks that key strings lose blanks; 'all' means every series; long keys are refused."""
     assert keys._key_text(" 1.10001.10.50.Q ") == "1.10001.10.50.Q"
     assert keys._key_text("") == "all"
     assert keys._key_text("ALL") == "all"
