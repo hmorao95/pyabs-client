@@ -1,19 +1,19 @@
-"""Tests for :mod:`pyabs.incremental`: ``update_csv`` and ``new_observations``."""
+"""This module tests :mod:`pyabs.incremental`: ``update_csv`` and ``new_observations``."""
 
-from __future__ import annotations
+from __future__ import annotations  # For postponed evaluation of annotations
 
-from pathlib import Path
-from typing import cast
+from pathlib import Path  # For the stored CSV paths
+from typing import cast  # For passing a numpy count as an int
 
-import pandas as pd
-import pytest
+import pandas as pd  # For reading back the stored CSV
+import pytest  # For raises
 
-from fakes import CPI, CPI_KEY, FakeAbs
-from pyabs import ABS, incremental
+from fakes import CPI, CPI_KEY, FakeAbs  # For the CPI dataflow, key and fake
+from pyabs import ABS, incremental  # For the client and the look-back helper
 
 
 def test_new_observations(client: ABS, fake: FakeAbs, tmp_path: Path) -> None:
-    """Only new and revised rows come back."""
+    """This function checks that only new and revised rows come back."""
     prior = client.data(CPI, CPI_KEY)
     assert client.new_observations(prior, CPI, CPI_KEY).empty
     fake.revised = True
@@ -29,7 +29,7 @@ def test_new_observations(client: ABS, fake: FakeAbs, tmp_path: Path) -> None:
 
 
 def test_update_csv_lookback(client: ABS, fake: FakeAbs, tmp_path: Path) -> None:
-    """Create, then re-fetch a look-back window and upsert."""
+    """This function checks that update_csv creates, then re-fetches a look-back window and upserts."""
     path = tmp_path / "cpi.csv"
     assert len(client.update_csv(path, CPI, CPI_KEY, start="2025-Q3")) == 10
     assert fake.data_calls()[-1][1]["startPeriod"] == "2025-Q3"
@@ -49,7 +49,7 @@ def test_update_csv_lookback(client: ABS, fake: FakeAbs, tmp_path: Path) -> None
 
 
 def test_update_csv_tidy_and_errors(client: ABS, tmp_path: Path) -> None:
-    """Tidy extracts; shape mismatches; empty answers; bad look-backs."""
+    """This function checks tidy extracts, shape mismatches, empty answers and bad look-backs."""
     path = tmp_path / "tidy.csv"
     assert len(client.update_csv(path, CPI, CPI_KEY, tidy=True)) == 10
     assert client.update_csv(path, CPI, CPI_KEY, tidy=True).empty
@@ -68,7 +68,7 @@ def test_update_csv_tidy_and_errors(client: ABS, tmp_path: Path) -> None:
 
 
 def test_lookback_start_without_dates(tmp_path: Path) -> None:
-    """A stored file without dates gives no start."""
+    """This function checks that a stored file without dates gives no start."""
     path = tmp_path / "x.csv"
     path.write_text("date,region,value,unit\n,50,1,IN\n", "utf-8")
     assert incremental._lookback_start(path, 10, tidy=True) is None

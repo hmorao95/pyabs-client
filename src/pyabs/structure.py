@@ -1,22 +1,22 @@
 """
-Parsing the SDMX-JSON structure and availability messages.
+This module parses the SDMX-JSON structure and availability messages.
 
 Pure helpers, no HTTP: dataflows, components, concepts, code lists, the
 current constraint and the code checks.
 """
 
-from __future__ import annotations
+from __future__ import annotations  # For postponed evaluation of annotations
 
-import json  # Structure messages are SDMX-JSON.
-import re  # Validates keys, flows and period labels.
-from collections.abc import Mapping  # Keys and code lists.
-from typing import Any
+import json  # For decoding structure messages
+import re  # For splitting SDMX URNs
+from collections.abc import Mapping  # For the JSON item type
+from typing import Any  # For JSON values
 
-import pandas as pd  # The tabular data type returned throughout.
+import pandas as pd  # For the dataflow list and timestamps
 
-from pyabs.exceptions import ABSError
-from pyabs.keys import _AGENCY, _Flow
-from pyabs.models import Availability, _Component, _Structure
+from pyabs.exceptions import ABSError  # For the malformed-message error
+from pyabs.keys import _AGENCY, _Flow  # For the default agency and flow type
+from pyabs.models import Availability, _Component, _Structure  # For the record types
 
 # An SDMX URN: ``...=AGENCY:ID(VERSION)``, then ``.ITEM`` for a concept.
 _URN = re.compile(r"=([^:=]+):([^(]+)\(([^)]*)\)(?:\.(.+))?$")
@@ -24,7 +24,7 @@ _URN = re.compile(r"=([^:=]+):([^(]+)\(([^)]*)\)(?:\.(.+))?$")
 
 def _json(text: str) -> dict[str, Any]:
     """
-    Parse a structure message and return its ``data`` part.
+    This function parses a structure message and returns its ``data`` part.
 
     Args:
         text (str): The SDMX-JSON document.
@@ -51,7 +51,7 @@ def _json(text: str) -> dict[str, Any]:
 
 def _urn(urn: object) -> tuple[str, str, str, str]:
     """
-    Split an SDMX URN.
+    This function splits an SDMX URN.
 
     Args:
         urn (object): Such as ``urn:...Codelist=ABS:CL_FREQ(1.0.0)`` or
@@ -69,7 +69,7 @@ def _urn(urn: object) -> tuple[str, str, str, str]:
 
 def _name(item: Mapping[str, Any]) -> str:
     """
-    Return an item's English name (or its name, or its id).
+    This function returns an item's English name (or its name, or its id).
 
     Args:
         item (Mapping[str, Any]): A dataflow, concept, codelist or code.
@@ -87,7 +87,7 @@ def _name(item: Mapping[str, Any]) -> str:
 
 def _parse_dataflows(text: str) -> pd.DataFrame:
     """
-    Read the dataflow list.
+    This function reads the dataflow list.
 
     Args:
         text (str): A ``dataflow/ABS`` structure message (stubs suffice).
@@ -111,7 +111,7 @@ def _parse_dataflows(text: str) -> pd.DataFrame:
 
 def _component(item: Mapping[str, Any]) -> _Component:
     """
-    Read a dimension or attribute definition.
+    This function reads a dimension or attribute definition.
 
     Args:
         item (Mapping[str, Any]): A dimension or attribute object.
@@ -134,7 +134,7 @@ def _component(item: Mapping[str, Any]) -> _Component:
 
 def _timestamp(text: object) -> pd.Timestamp | None:
     """
-    Parse a timestamp from a structure message.
+    This function parses a timestamp from a structure message.
 
     Args:
         text (object): Such as ``2026-11-25T01:00:00``.
@@ -154,7 +154,7 @@ def _timestamp(text: object) -> pd.Timestamp | None:
 
 def _period_bound(span: Mapping[str, Any], name: str) -> pd.Timestamp | None:
     """
-    Read one end of a constraint's time range.
+    This function reads one end of a constraint's time range.
 
     Args:
         span (Mapping[str, Any]): The ``timeRange`` object.
@@ -170,7 +170,7 @@ def _period_bound(span: Mapping[str, Any], name: str) -> pd.Timestamp | None:
 
 def _availability(constraint: Mapping[str, Any]) -> Availability:
     """
-    Read an "actual" content constraint.
+    This function reads an "actual" content constraint.
 
     Args:
         constraint (Mapping[str, Any]): A data constraint with role Actual.
@@ -210,7 +210,7 @@ def _availability(constraint: Mapping[str, Any]) -> Availability:
 
 def _current_constraint(data: Mapping[str, Any]) -> Mapping[str, Any] | None:
     """
-    Pick the "actual" content constraint in force now.
+    This function picks the "actual" content constraint in force now.
 
     The ABS keeps two (``CR_A_<ID>`` and ``CR_B_<ID>``), one per release
     slot, each with ``validFrom`` and, once replaced, ``validTo``. The one in
@@ -235,7 +235,7 @@ def _current_constraint(data: Mapping[str, Any]) -> Mapping[str, Any] | None:
 
     def started(c: Mapping[str, Any]) -> pd.Timestamp:
         """
-        Return when a constraint starts.
+        This function returns when a constraint starts.
 
         Args:
             c (Mapping[str, Any]): The constraint.
@@ -247,7 +247,7 @@ def _current_constraint(data: Mapping[str, Any]) -> Mapping[str, Any] | None:
 
     def in_force(c: Mapping[str, Any]) -> bool:
         """
-        Tell whether a constraint applies now.
+        This function tells whether a constraint applies now.
 
         Args:
             c (Mapping[str, Any]): The constraint.
@@ -266,7 +266,7 @@ def _current_constraint(data: Mapping[str, Any]) -> Mapping[str, Any] | None:
 
 def _concepts(data: Mapping[str, Any]) -> dict[tuple[str, str], str]:
     """
-    Read the concept names of a structure message.
+    This function reads the concept names of a structure message.
 
     Args:
         data (Mapping[str, Any]): The message's ``data`` object.
@@ -283,7 +283,7 @@ def _concepts(data: Mapping[str, Any]) -> dict[tuple[str, str], str]:
 
 def _codelists(data: Mapping[str, Any]) -> dict[tuple[str, str, str], dict[str, str]]:
     """
-    Read the code lists of a structure message.
+    This function reads the code lists of a structure message.
 
     Args:
         data (Mapping[str, Any]): The message's ``data`` object.
@@ -304,7 +304,7 @@ def _codelists(data: Mapping[str, Any]) -> dict[tuple[str, str, str], dict[str, 
 
 def _parse_structure(text: str, flow: _Flow) -> _Structure:
     """
-    Read a dataflow's structure message (with ``references=all``).
+    This function reads a dataflow's structure message (with ``references=all``).
 
     Code lists are keyed by agency, id and version, because one message can
     hold two versions of a list.
@@ -356,7 +356,7 @@ def _parse_structure(text: str, flow: _Flow) -> _Structure:
 
 def _concept_name(spec: _Structure, component: _Component) -> str:
     """
-    Return a component's concept name.
+    This function returns a component's concept name.
 
     Args:
         spec (_Structure): The structure.
@@ -373,7 +373,7 @@ def _concept_name(spec: _Structure, component: _Component) -> str:
 
 def _find_component(spec: _Structure, name: str) -> _Component:
     """
-    Find a dimension or attribute by id, ignoring case.
+    This function finds a dimension or attribute by id, ignoring case.
 
     Args:
         spec (_Structure): The structure.
@@ -396,7 +396,7 @@ def _find_component(spec: _Structure, name: str) -> _Component:
 
 def _check_codes(spec: _Structure, key: str) -> None:
     """
-    Check every code of a key against its dimension's code list.
+    This function checks every code of a key against its dimension's code list.
 
     Args:
         spec (_Structure): The structure.

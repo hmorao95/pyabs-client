@@ -1,5 +1,5 @@
 """
-Public package interface for :mod:`pyabs`.
+This module defines the public package interface for :mod:`pyabs`.
 
 This package wraps the Australian Bureau of Statistics (ABS) Data API, a beta
 SDMX 2.1 REST web service: prices, labour force, national accounts,
@@ -29,14 +29,23 @@ Exports:
     main: Entry point for the ``python-fire`` command-line interface.
 """
 
-from __future__ import annotations
+from __future__ import annotations  # For postponed evaluation of annotations
 
-from pyabs.cli import main
-from pyabs.client import ABS, ABS_LIMIT, BASE_URL
-from pyabs.exceptions import ABSError, BlockedError, QueryTooLargeError, RateLimitError
-from pyabs.keys import MAX_KEY_LENGTH, KeySpec, build_key
-from pyabs.models import Availability
-from pyabs.periods import parse_period
+from pyabs.cli import main  # For re-exporting the CLI entry point
+from pyabs.client import (
+    ABS,  # For re-exporting the client
+    ABS_LIMIT,  # For re-exporting the request limit
+    BASE_URL,  # For re-exporting the API root
+)
+from pyabs.exceptions import (
+    ABSError,  # For re-exporting the service error
+    BlockedError,  # For re-exporting the gateway-block error
+    QueryTooLargeError,  # For re-exporting the too-large-query error
+    RateLimitError,  # For re-exporting the rate-limit error
+)
+from pyabs.keys import MAX_KEY_LENGTH, KeySpec, build_key  # For re-exporting the keys
+from pyabs.models import Availability  # For re-exporting the availability type
+from pyabs.periods import parse_period  # For re-exporting the period parser
 
 #: The package version (kept equal to pyproject.toml and CITATION.cff).
 __version__ = "0.2.0"

@@ -1,5 +1,5 @@
 """
-The client for the Australian Bureau of Statistics (ABS) Data API.
+This module provides the client for the Australian Bureau of Statistics (ABS) Data API.
 
 The ABS publishes its statistics (prices, labour force, national accounts,
 population, trade and some 1,200 other datasets) through the ABS Data API, a
@@ -50,56 +50,76 @@ Command line:
     pyabs-client update-csv cpi.csv CPI 1.10001.10.50.Q --tidy
 """
 
-from __future__ import annotations
+from __future__ import annotations  # For postponed evaluation of annotations
 
-import json  # Structure messages are SDMX-JSON.
-import numbers  # Accepts numpy integers where ints are.
-from collections.abc import Mapping  # Keys and code lists.
-from pathlib import Path  # Cross-platform paths for the outputs.
-from typing import TYPE_CHECKING, Any, Literal, overload, override
-
-import pandas as pd  # The tabular data type returned throughout.
-from wrapkit.client import BaseClient
-from wrapkit.frames import as_polars as _to_polars
-from wrapkit.http import RateLimit, RetryPolicy
-from wrapkit.incremental import read_existing, select_new
-from wrapkit.io import write_frame
-from wrapkit.log import package_logger
-
-from pyabs.exceptions import ABSError, BlockedError, QueryTooLargeError
-from pyabs.frames import _to_tidy, _to_wide, _typed
-from pyabs.incremental import (
-    _LOOKBACK_DAYS,
-    _apply_update,
-    _checked,
-    _key_value,
-    _lookback_start,
-    _no_wide,
-    _numeric,
+import json  # For decoding SDMX-JSON bodies
+import numbers  # For accepting numpy integers as counts
+from collections.abc import Mapping  # For the dimension values type
+from pathlib import Path  # For the output paths
+from typing import (
+    TYPE_CHECKING,  # For imports needed only by the type checker
+    Any,  # For loosely typed values and options
+    Literal,  # For the as_polars overloads
+    overload,  # For the data return types
+    override,  # For marking the base-client override
 )
-from pyabs.keys import _AGENCY, _check_length, _Flow, _flow, _key_text, build_key
-from pyabs.periods import _bound, _period_after, parse_period
+
+import pandas as pd  # For the result frames
+from wrapkit.client import BaseClient  # For the shared client base
+from wrapkit.frames import as_polars as _to_polars  # For the polars conversion
+from wrapkit.http import RateLimit, RetryPolicy  # For the request limit and retry rules
+from wrapkit.incremental import (
+    read_existing,  # For reading what is already held
+    select_new,  # For picking new and revised rows
+)
+from wrapkit.io import write_frame  # For writing frames to files
+from wrapkit.log import package_logger  # For the package logger
+
+from pyabs.exceptions import (
+    ABSError,  # For the service error type
+    BlockedError,  # For the gateway-block error
+    QueryTooLargeError,  # For the too-large-query error
+)
+from pyabs.frames import _to_tidy, _to_wide, _typed  # For the wide and tidy shapes
+from pyabs.incremental import (
+    _LOOKBACK_DAYS,  # For the default look-back
+    _apply_update,  # For merging fetched rows into the CSV
+    _checked,  # For checking a stored extract's shape
+    _key_value,  # For the key and compared columns
+    _lookback_start,  # For the look-back start
+    _no_wide,  # For refusing the wide shape
+    _numeric,  # For the numeric value columns
+)
+from pyabs.keys import (
+    _AGENCY,  # For the default agency
+    _check_length,  # For refusing over-long keys
+    _Flow,  # For the flow reference type
+    _flow,  # For parsing flow references
+    _key_text,  # For normalising key strings
+    build_key,  # For building keys from values
+)
+from pyabs.periods import _bound, _period_after, parse_period  # For period bound checks
 from pyabs.structure import (
-    _availability,
-    _check_codes,
-    _concept_name,
-    _current_constraint,
-    _find_component,
-    _json,
-    _parse_dataflows,
-    _parse_structure,
+    _availability,  # For reading availability
+    _check_codes,  # For checking key codes
+    _concept_name,  # For dimension concept names
+    _current_constraint,  # For the constraint in force
+    _find_component,  # For finding a dimension or attribute
+    _json,  # For decoding structure messages
+    _parse_dataflows,  # For reading the dataflow list
+    _parse_structure,  # For reading a structure message
 )
 
 if TYPE_CHECKING:
-    import datetime as dt
-    from collections.abc import Sequence
+    import datetime as dt  # For the date argument types
+    from collections.abc import Sequence  # For the query parameters type
 
-    import polars as pl
-    import requests
-    from wrapkit.io import FrameFormat
+    import polars as pl  # For the polars return type
+    import requests  # For the session and response types
+    from wrapkit.io import FrameFormat  # For the output format type
 
-    from pyabs.keys import KeySpec
-    from pyabs.models import Availability, _Structure
+    from pyabs.keys import KeySpec  # For the key argument type
+    from pyabs.models import Availability, _Structure  # For availability and structures
 
 
 # Package name, also the logger name.
@@ -160,7 +180,7 @@ _log = package_logger(_PACKAGE)
 
 def _error_text(resp: requests.Response) -> str:
     """
-    Extract a short error message from an ABS error answer.
+    This function extracts a short error message from an ABS error answer.
 
     The service answers errors in plain text (``NoRecordsFound``, ``Not
     enough key values in query, expecting 5 got 2``); the gateway in JSON
@@ -187,7 +207,7 @@ def _error_text(resp: requests.Response) -> str:
 
 def _no_records(resp: requests.Response) -> bool:
     """
-    Tell whether an answer is the service's "the query matched nothing".
+    This function tells whether an answer is the service's "the query matched nothing".
 
     Args:
         resp (requests.Response): An answer.
@@ -200,7 +220,7 @@ def _no_records(resp: requests.Response) -> bool:
 
 def _http_error(resp: requests.Response, path: str) -> ABSError:
     """
-    Build the error of a refused request, with advice where it helps.
+    This function builds the error of a refused request, with advice where it helps.
 
     Args:
         resp (requests.Response): The failed answer.
@@ -220,7 +240,7 @@ def _http_error(resp: requests.Response, path: str) -> ABSError:
 
 def _is_blocked(resp: requests.Response) -> bool:
     """
-    Tell whether the API gateway refused a request before the service saw it.
+    This function tells whether the API gateway refused a request before the service saw it.
 
     Args:
         resp (requests.Response): An answer.
@@ -241,7 +261,7 @@ def _is_blocked(resp: requests.Response) -> bool:
 # --------------------------------------------------------------------------- #
 class ABS(BaseClient):
     """
-    Client for the ABS Data API (beta).
+    This class is the client for the ABS Data API (beta).
 
     One instance lists dataflows, describes their dimensions and codes, builds
     series keys and pulls data into typed DataFrames. Network access and
@@ -292,7 +312,7 @@ class ABS(BaseClient):
         session: requests.Session | None = None,
     ) -> None:
         """
-        Initialise the client; performs no network access.
+        This method initialises the client; it performs no network access.
 
         Args:
             timeout (float): Per-request timeout in seconds.
@@ -319,7 +339,7 @@ class ABS(BaseClient):
     @override
     def _check(self, resp: requests.Response, label: str) -> None:
         """
-        Raise for a gateway block or an HTTP error, except "no records".
+        This method raises for a gateway block or an HTTP error, except "no records".
 
         A 404 ``NoRecordsFound`` means that the query matched nothing;
         :meth:`_request` decides whether that is an error.
@@ -354,7 +374,7 @@ class ABS(BaseClient):
         structure: bool = False,
     ) -> str:
         """
-        Perform one GET below :data:`BASE_URL` and return the body as text.
+        This method performs one GET below :data:`BASE_URL` and returns the body as text.
 
         Waits its turn under :data:`ABS_LIMIT`, calls the service (retrying
         5xx answers and dropped connections) and turns an HTTP error into a
@@ -394,7 +414,7 @@ class ABS(BaseClient):
     # ------------------------------------------------------------------ #
     def dataflows(self, search: str | None = None) -> pd.DataFrame:
         """
-        List the dataflows of the ABS Data API.
+        This method lists the dataflows of the ABS Data API.
 
         The list (about 1,200 dataflows) is fetched once per client.
 
@@ -421,7 +441,7 @@ class ABS(BaseClient):
 
     def _structure(self, flow: str | _Flow) -> _Structure:
         """
-        Fetch (once per client) a dataflow's structure with its references.
+        This method fetches (once per client) a dataflow's structure with its references.
 
         One request brings the data structure, the concept names, the code
         lists and the "actual" content constraints (the codes with data).
@@ -445,7 +465,7 @@ class ABS(BaseClient):
 
     def dimensions(self, flow: str) -> pd.DataFrame:
         """
-        Describe a dataflow's key: its dimensions in order.
+        This method describes a dataflow's key: its dimensions in order.
 
         Args:
             flow (str): The dataflow, ``CPI`` or ``ABS,CPI``.
@@ -485,7 +505,7 @@ class ABS(BaseClient):
         with_data: bool = True,
     ) -> pd.DataFrame:
         """
-        List the codes of a dimension (or a coded attribute such as ``UNIT_MEASURE``).
+        This method lists the codes of a dimension (or a coded attribute such as ``UNIT_MEASURE``).
 
         Args:
             flow (str): The dataflow.
@@ -522,7 +542,7 @@ class ABS(BaseClient):
 
     def build_key(self, flow: str, values: Mapping[str, Any] | None = None) -> str:
         """
-        Build a series key for a dataflow from dimension values.
+        This method builds a series key for a dataflow from dimension values.
 
         Reads the dimension order from the dataflow's structure (one request,
         then remembered) and checks every code against the dimension's code
@@ -544,7 +564,7 @@ class ABS(BaseClient):
 
     def _target(self, flow: str, key: KeySpec) -> tuple[_Flow, str]:
         """
-        Resolve a dataflow and a key argument.
+        This method resolves a dataflow and a key argument.
 
         The structure is fetched only for a mapping of dimension values.
 
@@ -573,7 +593,7 @@ class ABS(BaseClient):
     # ------------------------------------------------------------------ #
     def availability(self, flow: str, key: KeySpec = None) -> Availability:
         """
-        Ask what a dataflow, or a key of it, holds.
+        This method asks what a dataflow, or a key of it, holds.
 
         Without a key: one small request for the dataflow's "actual" content
         constraints, never remembered; the one in force gives the update
@@ -615,7 +635,7 @@ class ABS(BaseClient):
 
     def last_updated(self, flow: str) -> pd.Timestamp | None:
         """
-        Return when a dataflow's data last changed.
+        This method returns when a dataflow's data last changed.
 
         Compare it with the time of your last download and skip the download
         when nothing changed (see :meth:`availability`).
@@ -644,7 +664,7 @@ class ABS(BaseClient):
         labels: bool = True,
     ) -> pd.DataFrame:
         """
-        Run one data query and return the typed long frame.
+        This method runs one data query and returns the typed long frame.
 
         Args:
             flow (str): The dataflow.
@@ -733,7 +753,7 @@ class ABS(BaseClient):
         as_polars: bool = False,
     ) -> pd.DataFrame | pl.DataFrame:
         """
-        Fetch data of a dataflow into a DataFrame.
+        This method fetches data of a dataflow into a DataFrame.
 
         The default (long) frame has one row per series and observation:
         ``key`` (the dimension codes joined by dots, ``1.10001.10.50.Q``),
@@ -804,7 +824,7 @@ class ABS(BaseClient):
         self, flow: str, key: KeySpec, kwargs: Mapping[str, Any]
     ) -> pd.DataFrame:
         """
-        Run :meth:`data` for a pandas result, ignoring ``as_polars``.
+        This method runs :meth:`data` for a pandas result, ignoring ``as_polars``.
 
         Args:
             flow (str): The dataflow.
@@ -829,7 +849,7 @@ class ABS(BaseClient):
         kwargs: Mapping[str, Any],
     ) -> Path:
         """
-        Fetch with :meth:`data` and write the result.
+        This method fetches with :meth:`data` and writes the result.
 
         Args:
             path (str | Path): Destination.
@@ -850,7 +870,7 @@ class ABS(BaseClient):
         self, path: str | Path, flow: str, key: KeySpec = None, **kwargs: Any
     ) -> Path:
         """
-        Fetch with :meth:`data` and write a CSV.
+        This method fetches with :meth:`data` and writes a CSV.
 
         Args:
             path (str | Path): Destination ``.csv`` path.
@@ -867,7 +887,7 @@ class ABS(BaseClient):
         self, path: str | Path, flow: str, key: KeySpec = None, **kwargs: Any
     ) -> Path:
         """
-        Fetch with :meth:`data` and write an Excel workbook (sheet ``data``).
+        This method fetches with :meth:`data` and writes an Excel workbook (sheet ``data``).
 
         Args:
             path (str | Path): Destination ``.xlsx`` path.
@@ -884,7 +904,7 @@ class ABS(BaseClient):
         self, path: str | Path, flow: str, key: KeySpec = None, **kwargs: Any
     ) -> Path:
         """
-        Fetch with :meth:`data` and write a Parquet file.
+        This method fetches with :meth:`data` and writes a Parquet file.
 
         Args:
             path (str | Path): Destination ``.parquet`` path.
@@ -901,7 +921,7 @@ class ABS(BaseClient):
         self, path: str | Path, flow: str, key: KeySpec = None, **kwargs: Any
     ) -> Path:
         """
-        Fetch with :meth:`data` and write JSON records (ISO dates).
+        This method fetches with :meth:`data` and writes JSON records (ISO dates).
 
         Args:
             path (str | Path): Destination ``.json`` path.
@@ -927,7 +947,7 @@ class ABS(BaseClient):
         **kwargs: Any,
     ) -> pd.DataFrame:
         """
-        Fetch only the observations missing from an already-extracted set.
+        This method fetches only the observations missing from an already-extracted set.
 
         The file-free building block behind :meth:`update_csv`: it fetches with
         :meth:`data` and returns the rows whose key (series key and date; in
@@ -977,7 +997,7 @@ class ABS(BaseClient):
         **kwargs: Any,
     ) -> pd.DataFrame:
         """
-        Incrementally update a CSV with new and revised observations.
+        This method incrementally updates a CSV with new and revised observations.
 
         On the first run the full extract is written. Later runs re-fetch a
         look-back window: from ``lookback_days`` (730 by default) before the
@@ -1025,7 +1045,7 @@ class ABS(BaseClient):
 
 def _count(value: int | None, name: str) -> str | None:
     """
-    Check an observation count.
+    This function checks an observation count.
 
     Args:
         value (int | None): The count.

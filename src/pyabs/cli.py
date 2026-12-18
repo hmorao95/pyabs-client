@@ -1,28 +1,33 @@
 """
-The python-fire command line of :mod:`pyabs`.
+This module provides the python-fire command line of :mod:`pyabs`.
 
 A small :class:`_Cli` facade that `python-fire
 <https://github.com/google/python-fire>`_ turns into the ``pyabs-client``
 command, :func:`main` and the console-script entry point :func:`cli`.
 """
 
-from __future__ import annotations
+from __future__ import annotations  # For postponed evaluation of annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING  # For imports needed only by the type checker
 
-import requests  # The network errors the CLI reports.
-from wrapkit.cli import as_text, resolve_out, run, set_parse_fns
-from wrapkit.io import write_frame
-from wrapkit.log import configure_logging, package_logger
+import requests  # For the network errors the CLI reports
+from wrapkit.cli import (
+    as_text,  # For passing periods on as text
+    resolve_out,  # For routing bare filenames into outputs/
+    run,  # For running a Fire command with error handling
+    set_parse_fns,  # For keeping raw arguments as text
+)
+from wrapkit.io import write_frame  # For writing frames to files
+from wrapkit.log import configure_logging, package_logger  # For the CLI's logging
 
-from pyabs.client import ABS
-from pyabs.frames import _main_columns
-from pyabs.incremental import _LOOKBACK_DAYS
+from pyabs.client import ABS  # For the client the CLI wraps
+from pyabs.frames import _main_columns  # For the columns the CLI prints
+from pyabs.incremental import _LOOKBACK_DAYS  # For the default look-back
 
 if TYPE_CHECKING:
-    import pandas as pd
+    import pandas as pd  # For the frame and timestamp types
 
-    from pyabs.models import Availability
+    from pyabs.models import Availability  # For the availability type
 
 
 # The package logger (the same one the client logs to); see
@@ -56,7 +61,7 @@ _RAW_TEXT_ARGS = (
 
 def _dims(value: str | None) -> dict[str, str] | None:
     """
-    Parse the CLI's ``--dims`` argument.
+    This function parses the CLI's ``--dims`` argument.
 
     Args:
         value (str | None): ``MEASURE=1;REGION=50+1``.
@@ -83,7 +88,7 @@ def _dims(value: str | None) -> dict[str, str] | None:
 
 def _availability_text(avail: Availability) -> str:
     """
-    Render an :class:`Availability` for the CLI.
+    This function renders an :class:`Availability` for the CLI.
 
     Args:
         avail (Availability): The availability.
@@ -94,7 +99,7 @@ def _availability_text(avail: Availability) -> str:
 
     def day(stamp: pd.Timestamp | None) -> str:
         """
-        Format a period bound.
+        This function formats a period bound.
 
         Args:
             stamp (pd.Timestamp | None): The bound.
@@ -119,7 +124,7 @@ def _availability_text(avail: Availability) -> str:
 
 class _Cli:
     """
-    Command-line facade over :class:`ABS`, exposed through python-fire.
+    This class is a command-line facade over :class:`ABS`, exposed through python-fire.
 
     Each method becomes a subcommand. Tables are returned as text; with
     ``--out`` the result is written instead (the suffix picks CSV, Excel,
@@ -132,7 +137,7 @@ class _Cli:
 
     def __init__(self, log_level: str = "WARNING", log_file: str | None = None) -> None:
         """
-        Set up CLI logging and a default :class:`ABS` client.
+        This method sets up CLI logging and a default :class:`ABS` client.
 
         Tests replace ``ABS`` with a client fed by a fake service.
 
@@ -154,7 +159,7 @@ class _Cli:
     @staticmethod
     def _show(frame: pd.DataFrame, out: str | None, *, long: bool = False) -> str:
         """
-        Render a frame as text, or write it to ``out``.
+        This method renders a frame as text, or writes it to ``out``.
 
         Args:
             frame (pd.DataFrame): The result.
@@ -176,7 +181,7 @@ class _Cli:
 
     def dataflows(self, search: str | None = None, out: str | None = None) -> str:
         """
-        List the ABS's dataflows.
+        This method lists the ABS's dataflows.
 
         Args:
             search (str | None): Text to look for in the agency, id or name.
@@ -189,7 +194,7 @@ class _Cli:
 
     def dimensions(self, flow: str) -> str:
         """
-        Describe a dataflow's key dimensions.
+        This method describes a dataflow's key dimensions.
 
         Args:
             flow (str): The dataflow.
@@ -209,7 +214,7 @@ class _Cli:
         all_codes: bool = False,
     ) -> str:
         """
-        List the codes of a dimension or coded attribute.
+        This method lists the codes of a dimension or coded attribute.
 
         Args:
             flow (str): The dataflow.
@@ -227,7 +232,7 @@ class _Cli:
 
     def build_key(self, flow: str, dims: str | None = None) -> str:
         """
-        Build a series key from dimension values.
+        This method builds a series key from dimension values.
 
         Args:
             flow (str): The dataflow.
@@ -242,7 +247,7 @@ class _Cli:
         self, flow: str, key: str | None = None, dims: str | None = None
     ) -> str:
         """
-        Show what a dataflow, or a key of it, holds.
+        This method shows what a dataflow, or a key of it, holds.
 
         Args:
             flow (str): The dataflow.
@@ -258,7 +263,7 @@ class _Cli:
 
     def last_updated(self, flow: str) -> str:
         """
-        Show when a dataflow's data last changed.
+        This method shows when a dataflow's data last changed.
 
         Args:
             flow (str): The dataflow.
@@ -285,7 +290,7 @@ class _Cli:
         no_labels: bool = False,
     ) -> str:
         """
-        Fetch data and print them or write them to ``out``.
+        This method fetches data and prints them or writes them to ``out``.
 
         Args:
             flow (str): The dataflow.
@@ -325,7 +330,7 @@ class _Cli:
         no_labels: bool = False,
     ) -> str:
         """
-        Incrementally update a CSV and report the row count.
+        This method incrementally updates a CSV and reports the row count.
 
         Args:
             path (str): CSV to create or update; a bare name goes to ``outputs/``.
@@ -358,7 +363,7 @@ set_parse_fns(_Cli, dict.fromkeys(_RAW_TEXT_ARGS, str))
 
 def main() -> None:
     """
-    Run the Fire-generated command-line interface.
+    This function runs the Fire-generated command-line interface.
 
     An expected error (bad key, period or argument type, unknown dimension,
     missing output folder, HTTP failure, a query too large for the API)
@@ -382,7 +387,7 @@ def main() -> None:
 
 def cli() -> None:
     """
-    Run the ``pyabs-client`` console script (and ``python -m pyabs``).
+    This function runs the ``pyabs-client`` console script (and ``python -m pyabs``).
 
     The console-script wrapper passes the entry point's return value to
     ``sys.exit``; this returns ``None``, so a successful command exits 0 after

@@ -1,20 +1,20 @@
-"""Records of :mod:`pyabs`: :class:`Availability` and the parsed structure."""
+"""This module defines the records of :mod:`pyabs`: :class:`Availability` and the parsed structure."""
 
-from __future__ import annotations
+from __future__ import annotations  # For postponed evaluation of annotations
 
-from typing import TYPE_CHECKING, NamedTuple
+from typing import TYPE_CHECKING, NamedTuple  # For type-only imports and record tuples
 
 if TYPE_CHECKING:
-    import pandas as pd
+    import pandas as pd  # For the timestamp fields
 
-    from pyabs.keys import _Flow
+    from pyabs.keys import _Flow  # For the flow type
 
 
 # --------------------------------------------------------------------------- #
 # Structure messages (SDMX-JSON 2.0)
 # --------------------------------------------------------------------------- #
 class _Component(NamedTuple):
-    """A dimension or attribute of a data structure."""
+    """This class is a dimension or attribute of a data structure."""
 
     id: str
     position: int | None
@@ -24,7 +24,7 @@ class _Component(NamedTuple):
 
 class Availability(NamedTuple):
     """
-    What a dataflow (or a key of it) holds, from an "actual" content constraint.
+    This class records what a dataflow (or a key of it) holds, from an "actual" content constraint.
 
     Attributes:
         flow (str): The dataflow, ``ABS,ID``.
@@ -47,7 +47,7 @@ class Availability(NamedTuple):
 
 
 class _Structure(NamedTuple):
-    """The parts of a dataflow's structure message this package uses."""
+    """This class holds the parts of a dataflow's structure message this package uses."""
 
     flow: _Flow
     name: str

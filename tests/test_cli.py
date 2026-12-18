@@ -1,31 +1,31 @@
-"""Tests for :mod:`pyabs.cli`: the Fire commands, errors and logging."""
+"""This module tests :mod:`pyabs.cli`: the Fire commands, errors and logging."""
 
-from __future__ import annotations
+from __future__ import annotations  # For postponed evaluation of annotations
 
-import json
-import sys
-from pathlib import Path
-from typing import Any
+import json  # For editing a constraints message
+import sys  # For patching the command-line arguments
+from pathlib import Path  # For the output paths
+from typing import Any  # For the CLI fixture's type
 
-import fire
-import pandas as pd
-import pytest
+import fire  # For running CLI commands through Fire
+import pandas as pd  # For reading back a written CSV
+import pytest  # For fixtures, monkeypatching and raises
 
-from fakes import CPI, CPI_KEY, FakeAbs, load
-from pyabs import ABS, models
-from pyabs import cli as cli_module
+from fakes import CPI, CPI_KEY, FakeAbs, load  # For the CPI query, fake and fixtures
+from pyabs import ABS, models  # For the client and the availability type
+from pyabs import cli as cli_module  # For the CLI module under test
 
 
 @pytest.fixture
 def cli(client: ABS, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Any:
-    """The CLI class, building the fake-backed client, run from ``tmp_path``."""
+    """This function returns the CLI class, building the fake-backed client, run from ``tmp_path``."""
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr("pyabs.client.ABS", lambda: client)
     return cli_module._Cli
 
 
 def test_cli_browsing(cli: Any) -> None:
-    """Dataflows, dimensions, codes, keys and availability."""
+    """This function checks the dataflows, dimensions, codes, keys and availability commands."""
     assert "Consumer Price Index (CPI)" in fire.Fire(cli, command=["dataflows"])
     assert "WPI" in fire.Fire(cli, command=["dataflows", "--search", "wage"])
     assert "CL_CPI_REGION" in fire.Fire(cli, command=["dimensions", "CPI"])
@@ -55,7 +55,7 @@ def test_cli_browsing(cli: Any) -> None:
 
 
 def test_cli_availability_text_without_values() -> None:
-    """Missing fields print as dashes; long code lists are cut."""
+    """This function checks that missing fields print as dashes; long code lists are cut."""
     avail = models.Availability(
         flow="A,B", updated=None, observations=None, start=None, end=None,
         codes={"X": tuple(f"C{i}" for i in range(15))},
@@ -66,7 +66,7 @@ def test_cli_availability_text_without_values() -> None:
 
 
 def test_cli_last_updated_unknown(cli: Any, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Constraints without validFrom print 'unknown'."""
+    """This function checks that constraints without validFrom print 'unknown'."""
     message = json.loads(load("constraints_cpi.json"))
     for constraint in message["data"]["dataConstraints"]:
         constraint.pop("validFrom")
@@ -78,7 +78,7 @@ def test_cli_last_updated_unknown(cli: Any, monkeypatch: pytest.MonkeyPatch) -> 
 
 
 def test_cli_data(cli: Any, tmp_path: Path, fake: FakeAbs) -> None:
-    """Data in each shape, printed or written."""
+    """This function checks the data command in each shape, printed or written."""
     text = fire.Fire(cli, command=["data", CPI, CPI_KEY, "--start", "2025-Q3"])
     assert "obs_value" in text
     assert "region_label" not in text  # only the main columns are printed
@@ -103,7 +103,7 @@ def test_cli_data(cli: Any, tmp_path: Path, fake: FakeAbs) -> None:
 
 
 def test_cli_update_csv(cli: Any, fake: FakeAbs) -> None:
-    """update-csv creates, then reports nothing new."""
+    """This function checks that update-csv creates, then reports nothing new."""
     command = ["update-csv", "cpi.csv", CPI, CPI_KEY, "--start", "2025-Q3", "--tidy"]
     assert fire.Fire(cli, command=command) == (
         f"Wrote 10 new/revised rows -> {Path('outputs') / 'cpi.csv'}"
@@ -117,7 +117,7 @@ def test_cli_update_csv(cli: Any, fake: FakeAbs) -> None:
 
 
 def test_dims_parsing() -> None:
-    """The --dims argument."""
+    """This function checks the parsing of the --dims argument."""
     assert cli_module._dims(None) is None
     assert cli_module._dims("REGION=50+1; measure = 1;;") == {
         "REGION": "50+1",
@@ -130,7 +130,7 @@ def test_dims_parsing() -> None:
 def test_main_turns_errors_into_exit_code(
     cli: Any, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """An expected error prints one line and exits 1."""
+    """This function checks that an expected error prints one line and exits 1."""
     monkeypatch.setattr(
         sys, "argv", ["pyabs-client", "data", CPI, CPI_KEY, "--start", "June"]
     )
@@ -143,7 +143,7 @@ def test_main_turns_errors_into_exit_code(
 def test_main_runs_and_logs_to_file(
     cli: Any, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """The log file collects the fetch summary."""
+    """This function checks that the log file collects the fetch summary."""
     monkeypatch.setattr(
         sys,
         "argv",
