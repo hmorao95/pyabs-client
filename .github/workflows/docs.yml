@@ -18,8 +18,6 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      # Actions are pinned to a commit, not a tag: a tag can be moved to other
-      # code. Dependabot keeps the pins current.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -50,10 +48,9 @@ jobs:
     if: github.event_name == 'push' && !github.event.repository.private
     needs: build
     runs-on: ubuntu-latest
-    # Only the deploy job may write to Pages and request the OIDC token it uses.
     permissions:
-      pages: write
-      id-token: write
+      pages: write # to deploy to GitHub Pages
+      id-token: write # to verify the deployment's origin
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

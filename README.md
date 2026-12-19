@@ -2,15 +2,16 @@
 *This project is independent and not affiliated with or endorsed by the Australian Bureau of Statistics (ABS).*
 *It was built to make research data extraction from the Australian Bureau of Statistics (ABS) less burdensome and more reproducible: every request is rate-limited and logged.*
 
-[![PyPI](https://img.shields.io/pypi/v/pyabs-client.svg)](https://pypi.org/project/pyabs-client/)
-[![Downloads](https://static.pepy.tech/badge/pyabs-client/month)](https://pepy.tech/projects/pyabs-client)
-[![GitHub release](https://img.shields.io/github/v/release/hmorao95/pyabs-client)](https://github.com/hmorao95/pyabs-client/releases)
 [![CI](https://github.com/hmorao95/pyabs-client/actions/workflows/ci.yml/badge.svg)](https://github.com/hmorao95/pyabs-client/actions/workflows/ci.yml)
 [![Docs](https://github.com/hmorao95/pyabs-client/actions/workflows/docs.yml/badge.svg)](https://github.com/hmorao95/pyabs-client/actions/workflows/docs.yml)
+[![PyPI](https://img.shields.io/pypi/v/pyabs-client.svg)](https://pypi.org/project/pyabs-client/)
+[![GitHub release](https://img.shields.io/github/v/release/hmorao95/pyabs-client)](https://github.com/hmorao95/pyabs-client/releases)
+[![Downloads](https://static.pepy.tech/badge/pyabs-client/month)](https://pepy.tech/projects/pyabs-client)
 [![Python](https://img.shields.io/badge/python-3.12%2B-blue.svg)](https://www.python.org/downloads/)
 [![uv](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/uv/main/assets/badge/v0.json)](https://github.com/astral-sh/uv)
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
 [![Checked with mypy](https://img.shields.io/badge/mypy-checked-2a6db2.svg)](https://mypy-lang.org/)
+[![pre-commit](https://img.shields.io/badge/pre--commit-enabled-brightgreen?logo=pre-commit)](https://github.com/pre-commit/pre-commit)
 [![zizmor](https://img.shields.io/badge/%F0%9F%8C%88-zizmor-white?labelColor=white)](https://zizmor.sh/)
 [![Keep a Changelog](https://img.shields.io/badge/changelog-Keep%20a%20Changelog-orange.svg)](https://keepachangelog.com)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](https://opensource.org/license/mit)
@@ -59,11 +60,26 @@ availability, and its endpoints and answers may change without notice.
 Install it from PyPI (Python 3.12 or newer).
 
 ```bash
-uv add pyabs-client        # or: pip install pyabs-client
-uv add "pyabs-client[polars]"        # polars output; or: pip install "pyabs-client[polars]"
+pip install pyabs-client      # or: uv add pyabs-client
+```
+
+For polars output, install the `polars` extra:
+
+```bash
+pip install "pyabs-client[polars]"      # or: uv add "pyabs-client[polars]"
 ```
 
 The import name is `pyabs` and the command is `pyabs-client`.
+
+To work on the code instead, you need [git](https://git-scm.com/downloads) and
+[uv](https://docs.astral.sh/uv/):
+
+```bash
+git clone https://github.com/hmorao95/pyabs-client.git
+cd pyabs-client
+uv sync
+```
+
 In a uv project, run it with `uv run` (with pip, drop that prefix):
 
 ```bash
@@ -399,7 +415,7 @@ Full quality gate (mirrors CI):
 
 ```bash
 uv run ruff check . && uv run ruff format --check .
-uv run codespell src tests README.md CHANGELOG.md
+uv run codespell src tests docs README.md CHANGELOG.md
 uv run deptry src
 uv run interrogate -c pyproject.toml src tests   # docstring coverage >= 95%
 uv run mypy
@@ -409,7 +425,22 @@ uv run --group docs sphinx-build -W --keep-going -b html docs docs/_build/html
 ```
 
 pyabs-client requires Python 3.12 or newer. In a clone, `uv sync` uses Python 3.12,
-set in `.python-version` (uv downloads it if needed).
+set in `.python-version` (uv downloads it if needed). CI runs the checks on
+3.12 and the tests on 3.12 and 3.13.
+
+## Documentation
+
+A Sphinx documentation site lives under `docs/`: installation, a usage guide,
+the package layout, the API reference generated from the docstrings and the
+changelog. CI builds it on every push and pull request
+([Docs workflow](https://github.com/hmorao95/pyabs-client/actions/workflows/docs.yml),
+warnings are errors) and publishes it to
+<https://hmorao95.github.io/pyabs-client/> from `main`. To build it locally:
+
+```bash
+uv sync --group docs
+uv run sphinx-build -W --keep-going -b html docs docs/_build/html
+```
 
 ## Citation
 
@@ -438,7 +469,7 @@ page (release 13/04/2026, read 5 December 2026):
   supplied by third parties keeps its owner's terms, so check a dataset's
   source notes before reusing it.
 - Credit the ABS. The ABS's
-  [How to cite ABS sources](https://www.abs.gov.au/websitedbs/d3310114.nsf/Home/Attributing+ABS+Material)
+  [How to cite ABS sources](https://www.abs.gov.au/attribution)
   gives this form for the Data API:
 
   > Australian Bureau of Statistics (Year of publication) 'Title of ABS Data
@@ -448,6 +479,8 @@ page (release 13/04/2026, read 5 December 2026):
   (CPI)' Data by Theme
   [https://data.api.abs.gov.au/rest/data/ABS,CPI/1.10001.10.50.Q], accessed
   5 December 2026.
+- Mark material you have changed (transformed, or combined with other data)
+  as modified, for example "Based on ABS data".
 
 The test fixtures are small ABS answers, trimmed, plus two adapted files,
 under CC BY 4.0; see `tests/fixtures/NOTICE.md` in the source repository.
