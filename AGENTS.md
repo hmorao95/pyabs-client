@@ -43,7 +43,7 @@ Layout:
 - `outputs/`: default destination for CLI extracts (contents gitignored).
 
 Shared plumbing comes from [`wrapkit`](https://github.com/hmorao95/wrapkit),
-a PyPI dependency (`wrapkit>=0.9,<0.10`): the client base class
+a PyPI dependency (`wrapkit>=0.10,<0.11`): the client base class
 (`wrapkit.client.BaseClient`: the session, `close` and `with`, the
 User-Agent, the base URL, the timeout, the throttle and the retries); the
 package logger and CLI log handlers; the tidy frame and
