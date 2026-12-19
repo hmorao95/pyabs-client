@@ -1,6 +1,10 @@
 # pyabs-client
+*This project is independent and not affiliated with or endorsed by the Australian Bureau of Statistics (ABS).*
+*It was built to make research data extraction from the Australian Bureau of Statistics (ABS) less burdensome and more reproducible: every request is rate-limited and logged.*
 
 [![PyPI](https://img.shields.io/pypi/v/pyabs-client.svg)](https://pypi.org/project/pyabs-client/)
+[![Downloads](https://static.pepy.tech/badge/pyabs-client/month)](https://pepy.tech/projects/pyabs-client)
+[![GitHub release](https://img.shields.io/github/v/release/hmorao95/pyabs-client)](https://github.com/hmorao95/pyabs-client/releases)
 [![CI](https://github.com/hmorao95/pyabs-client/actions/workflows/ci.yml/badge.svg)](https://github.com/hmorao95/pyabs-client/actions/workflows/ci.yml)
 [![Docs](https://github.com/hmorao95/pyabs-client/actions/workflows/docs.yml/badge.svg)](https://github.com/hmorao95/pyabs-client/actions/workflows/docs.yml)
 [![Python](https://img.shields.io/badge/python-3.12%2B-blue.svg)](https://www.python.org/downloads/)
