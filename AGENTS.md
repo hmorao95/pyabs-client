@@ -38,8 +38,8 @@ Layout:
   ABS service and HTTP stubs; `conftest.py` the shared fixtures.
   `tests/fixtures/` holds small ABS answers, trimmed, and two adapted files
   (see its `NOTICE.md`; ABS material is CC BY 4.0).
-- `docs/`: Sphinx site (the Docs workflow builds it; Pages deploys only once
-  the repo is public).
+- `docs/`: Sphinx site (the Docs workflow builds it; the site deploys to
+  GitHub Pages, https://hmorao95.github.io/pyabs-client/, from `main`).
 - `outputs/`: default destination for CLI extracts (contents gitignored).
 
 Shared plumbing comes from [`wrapkit`](https://github.com/hmorao95/wrapkit),
@@ -80,7 +80,7 @@ CI runs exactly these; run them locally first:
 ```bash
 uv run ruff check .
 uv run ruff format --check .
-uv run codespell src tests README.md CHANGELOG.md
+uv run codespell src tests docs README.md CHANGELOG.md
 uv run deptry src
 uv run interrogate -c pyproject.toml src tests         # docstring coverage >= 95%
 uv run mypy                                             # strict
@@ -90,8 +90,10 @@ uv run --group docs sphinx-build -W --keep-going -b html docs docs/_build/html
 ```
 
 `uv run pytest` also enforces test coverage >= 95% (`fail_under` in
-`[tool.coverage.report]`). CI runs the checks and the docs build on
-Python 3.12.
+`[tool.coverage.report]`). CI runs the checks on Python 3.12 and the tests on
+3.12 and 3.13. The docs build (warnings are errors) runs in
+`.github/workflows/docs.yml`; the site deploys to GitHub Pages
+(https://hmorao95.github.io/pyabs-client/) from `main`.
 
 `uv run pytest -m live` runs one smoke test against the real API (one
 request); CI does not.
@@ -268,7 +270,8 @@ redistributing is committed or shipped in the package.
      `src/pyabs/__init__.py`, the README citation and `uv.lock` (`uv lock`).
   3. Commit, push and wait for CI.
   4. Run `git tag -a vX.Y.Z` and `gh release create vX.Y.Z`.
-- The package is on PyPI as `pyabs-client`. Publishing a GitHub release runs
-  `.github/workflows/publish.yml` (Trusted Publishing), which checks that the
-  tag, `pyproject.toml`, `CITATION.cff` and `__version__` agree and uploads
-  the build.
+- A published GitHub release publishes to PyPI as `pyabs-client`:
+  `.github/workflows/publish.yml` (uv build + `uv publish` via PyPI Trusted
+  Publishing, no token) runs on `release: published`, from the release tag, and
+  first checks that the tag, `pyproject`, `CITATION` and `__version__` versions
+  agree. It needs the `pypi` environment and the PyPI trusted publisher.

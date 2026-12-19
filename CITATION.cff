@@ -9,7 +9,7 @@ authors:
     given-names: "Hugo"
     email: "132693995+hmorao95@users.noreply.github.com"
 version: "0.2.0"
-date-released: "2026-12-05"
+date-released: "2026-12-19"
 license: MIT
 repository-code: "https://github.com/hmorao95/pyabs-client"
 url: "https://github.com/hmorao95/pyabs-client"

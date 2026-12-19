@@ -7,8 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-19
+
+The first release on PyPI (`pip install pyabs-client`).
+
 ### Changed
 
+- The first release on PyPI. Publishing a GitHub release now builds the
+  package and uploads it to PyPI as `pyabs-client` (Trusted Publishing, from
+  the release tag only, after checking that the tag and the package versions
+  agree); there is no manual trigger. The docs are published to
+  <https://hmorao95.github.io/pyabs-client/> from `main`, instead of only
+  being built in CI. CI runs the tests on Python 3.12 and 3.13 (the
+  classifiers claim both) and spell-checks `docs/` too. The README installs
+  with `pip install pyabs-client` and gains the GitHub release,
+  Downloads and pre-commit badges and a note that the project is
+  independent of the ABS.
+- "Data and terms" says that material changed from ABS data must be marked
+  as modified (for example "Based on ABS data"), and links "How to cite ABS
+  sources" to its current address, <https://www.abs.gov.au/attribution>.
 - Every import carries a comment on what the module uses it for, and every
   docstring summary starts with "This module", "This class", "This method" or
   "This function".
@@ -52,7 +69,7 @@ and this project adheres to [Semantic Versioning](https://semver.org).
 - Published to PyPI as `pyabs-client`; wrapkit now comes from PyPI.
 - **Breaking:** Python 3.12 is now the minimum supported version (3.10 reached
   end of life in October 2026); 3.10 and 3.11 users keep the last release that
-  supports them (0.1.0). CI runs on 3.12.
+  supports them (0.1.0).
 - Lock refreshed; soupsieve 4.x (security fixes).
 - `KeySpec` is written as a PEP 604 union.
 - Pre-commit hooks are pinned to commit SHAs, with ruff and codespell at the
@@ -116,5 +133,6 @@ and this project adheres to [Semantic Versioning](https://semver.org).
 - Network-mocked test suite on trimmed ABS answers, one opt-in live test,
   Sphinx docs.
 
-[Unreleased]: https://github.com/hmorao95/pyabs-client/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/hmorao95/pyabs-client/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/hmorao95/pyabs-client/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/hmorao95/pyabs-client/releases/tag/v0.1.0

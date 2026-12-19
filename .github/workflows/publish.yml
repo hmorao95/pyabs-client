@@ -1,11 +1,13 @@
 name: Publish
 
-# Publishing a GitHub release builds the package and uploads it to PyPI as
-# pyabs-client (Trusted Publishing); it can also be run by hand.
+# Publishes to PyPI as pyabs-client when a GitHub release is published. Only a
+# published release publishes, from its tag: there is no manual trigger, which
+# could run from any branch and skip the version check. Uses PyPI Trusted
+# Publishing (OIDC), so no token is stored; the Trusted Publisher and the
+# `pypi` environment must exist.
 on:
   release:
     types: [published]
-  workflow_dispatch:
 
 permissions:
   contents: read
@@ -16,8 +18,8 @@ jobs:
     runs-on: ubuntu-latest
     environment: pypi
     steps:
-      # Actions are pinned to a commit, not a tag: a tag can be moved to other
-      # code. Dependabot keeps the pins current.
+      # Actions are pinned to a commit, not a tag: this job can upload to PyPI,
+      # and a tag can be moved to other code. Dependabot keeps the pins current.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -26,7 +28,6 @@ jobs:
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
       - name: Version consistency (tag == pyproject == CITATION == __version__)
-        if: github.event_name == 'release'
         run: |
           pyproject=$(grep -m1 '^version = ' pyproject.toml | sed -E 's/^version = "([^"]+)".*/\1/')
           citation=$(grep -m1 '^version:' CITATION.cff | sed -E 's/^version: *"?([0-9][0-9.]*).*/\1/')
