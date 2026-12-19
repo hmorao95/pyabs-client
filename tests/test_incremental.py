@@ -7,6 +7,7 @@ from typing import cast  # For passing a numpy count as an int
 
 import pandas as pd  # For reading back the stored CSV
 import pytest  # For raises
+from wrapkit.incremental import SchemaChangeError  # For the column-change error
 
 from fakes import CPI, CPI_KEY, FakeAbs  # For the CPI dataflow, key and fake
 from pyabs import ABS, incremental  # For the client and the look-back helper
@@ -72,3 +73,29 @@ def test_lookback_start_without_dates(tmp_path: Path) -> None:
     path = tmp_path / "x.csv"
     path.write_text("date,region,value,unit\n,50,1,IN\n", "utf-8")
     assert incremental._lookback_start(path, 10, tidy=True) is None
+
+
+def test_update_csv_refuses_other_columns(client: ABS, tmp_path: Path) -> None:
+    """This function checks that a stored file with other columns raises and is left as it is."""
+    path = tmp_path / "cpi.csv"
+    client.update_csv(path, CPI, CPI_KEY, start="2025-Q3")
+    written = path.read_bytes()
+    with pytest.raises(SchemaChangeError, match="lack"):
+        client.update_csv(path, CPI, CPI_KEY, start="2025-Q3", labels=False)
+    assert path.read_bytes() == written
+
+
+def test_update_csv_sorted_and_reproducible(
+    client: ABS, fake: FakeAbs, tmp_path: Path
+) -> None:
+    """This function checks that the file is sorted by key and date and rewritten with the same bytes."""
+    path = tmp_path / "cpi.csv"
+    client.update_csv(path, CPI, CPI_KEY, start="2025-Q3")
+    stored = pd.read_csv(path, dtype=str)
+    assert stored.equals(stored.sort_values(["key", "date"]).reset_index(drop=True))
+    fake.revised = True
+    client.update_csv(path, CPI, CPI_KEY, start="2025-Q3")
+    other = tmp_path / "other.csv"
+    client.update_csv(other, CPI, CPI_KEY, start="2025-Q3")
+    assert other.read_bytes() == path.read_bytes()
+    assert b"\r\n" not in path.read_bytes()

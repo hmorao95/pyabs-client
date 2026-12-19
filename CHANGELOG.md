@@ -9,6 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org).
 
 ### Changed
 
+- `update_csv` now runs on wrapkit's shared update,
+  `wrapkit.incremental.update_frame`, instead of chaining its steps here. What
+  it adds, keeps and returns is unchanged, and so are the look-back window and
+  the CLI's status line, but:
+  - the first run's file is now sorted by the key (series key and date; in the
+    tidy shape the dimensions and date), as later runs already were;
+  - a stored file with other columns raises
+    `wrapkit.incremental.SchemaChangeError`: labels switched on or off used
+    to be merged into a mixed file. The look-back still checks the shape
+    first, so the long shape against the tidy one keeps its error naming the
+    missing `obs_value` or `value` column (with an explicit `start` it is now
+    the `SchemaChangeError`, also a `ValueError`).
 - Require wrapkit 0.11 (`wrapkit>=0.11,<0.12`). Nothing changes for users of this package: 0.11 adds a
   shared update engine (`wrapkit.incremental.update_frame`) that a later release may use.
 

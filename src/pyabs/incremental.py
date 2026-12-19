@@ -1,5 +1,5 @@
 """
-This module handles incremental updates: the look-back window and the upsert behind ``update_csv``.
+This module handles incremental updates: the look-back window and the update behind ``update_csv``.
 
 Pure helpers, no HTTP.
 """
@@ -10,12 +10,7 @@ import numbers  # For accepting numpy integers as days
 from typing import TYPE_CHECKING, Any  # For type-only imports and loose options
 
 import pandas as pd  # For reading stored CSVs and their dates
-from wrapkit.incremental import (
-    read_existing,  # For reading the stored CSV
-    select_new,  # For picking new and revised rows
-    upsert,  # For merging fresh rows over held ones
-)
-from wrapkit.io import write_frame  # For writing the updated CSV
+from wrapkit.incremental import update_frame  # For the shared CSV update
 from wrapkit.log import package_logger  # For the package logger
 
 from pyabs.frames import (
@@ -86,32 +81,37 @@ def _lookback_start(path: Path, days: int, *, tidy: bool) -> dt.date | None:
 
 def _apply_update(path: Path, fresh: pd.DataFrame, *, tidy: bool) -> pd.DataFrame:
     """
-    This function merges fetched rows into a stored CSV extract.
+    This function creates or upserts a CSV extract with wrapkit's ``update_frame``.
+
+    Rows are keyed by the series key and date (in the tidy shape, the
+    dimensions and date) and sorted by that key; a change in a compared
+    column is a revision. The file is written with the same bytes on every
+    run, and a stored file with other columns raises
+    ``wrapkit.incremental.SchemaChangeError``.
 
     Args:
-        path (Path): The stored CSV (it exists and is not empty).
-        fresh (pd.DataFrame): The re-fetched observations.
+        path (Path): The CSV to create or update.
+        fresh (pd.DataFrame): The fetched observations (not empty).
         tidy (bool): Whether the extract is in the tidy shape.
 
     Returns:
-        pd.DataFrame: The rows added or revised.
+        pd.DataFrame: The rows added or revised (all of ``fresh`` when the
+        file was created).
     """
-    if fresh.empty:
-        _log.info("%s is already up to date", path)
-        return fresh
     keys, values = _key_value(fresh, tidy=tidy)
-    prior = _checked(read_existing(path, fresh, _numeric(values)), path, tidy=tidy)
-    delta = select_new(fresh, prior, keys, values)
-    if delta.empty:
+    result = update_frame(
+        path, fresh, keys, value_cols=values, number_cols=_numeric(values)
+    )
+    if result.created:
+        _log.info("Created %s with %d rows", path, result.rows)
+    elif not result.written:
         _log.info("%s is already up to date", path)
-        return delta
-    combined = upsert(prior, fresh, keys)
-    write_frame(combined, path, "csv")
-    _log.info(
-        "Upserted %d new/revised rows into %s (%d rows total)",
-        len(delta), path, len(combined),
-    )  # fmt: skip
-    return delta
+    else:
+        _log.info(
+            "Upserted %d new/revised rows into %s (%d rows total)",
+            len(result.changes), path, result.rows,
+        )  # fmt: skip
+    return result.changes
 
 
 def _no_wide(kwargs: Mapping[str, Any]) -> None:
