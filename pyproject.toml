@@ -178,11 +178,11 @@ select = [
     "relative-imports", # ban relative imports
 ]
 ignore = [
-    "multi-line-summary-first-line",    # multi-line docstring summary starts on the second line (house style)
+    "multiline-docstring-summary-on-separate-line",    # multi-line docstring summary starts on the second line (house style)
     "missing-trailing-comma",  # conflicts with ruff-format
     "single-line-implicit-string-concatenation",  # conflicts with ruff-format
-    "too-many-arguments", # the data query genuinely has many options
-    "too-many-positional-arguments", # same, positional form used by the Fire CLI
+    "too-many-parameters", # the data query genuinely has many options
+    "too-many-positional-parameters", # same, positional form used by the Fire CLI
 ]
 
 [tool.ruff.lint.per-file-ignores]

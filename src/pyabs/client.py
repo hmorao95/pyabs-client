@@ -352,7 +352,7 @@ class ABS(BaseClient):
             BlockedError: If the API gateway refused the request.
             ABSError: For another error status (:class:`QueryTooLargeError`
                 for a data query that timed out or was too large).
-        """  # ruff: ignore[docstring-extraneous-exception] - built by _http_error
+        """  # ruff: ignore[extraneous-docstring-exception] - built by _http_error
         if _is_blocked(resp):
             msg = (
                 f"The ABS API gateway refused {label} (HTTP 403: "
@@ -395,7 +395,7 @@ class ABS(BaseClient):
                 is off (a gateway block raises :class:`BlockedError`, a data
                 query that timed out or was too large
                 :class:`QueryTooLargeError`, from :meth:`_check`).
-        """  # ruff: ignore[docstring-extraneous-exception] - built by _http_error
+        """  # ruff: ignore[extraneous-docstring-exception] - built by _http_error
         headers = {"Accept-Encoding": "gzip"}
         if structure:
             headers["Accept"] = _STRUCTURE_JSON
