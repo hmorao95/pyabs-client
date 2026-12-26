@@ -15,7 +15,7 @@ from pyabs import parse_period, periods  # For the period helpers under test
 @pytest.mark.parametrize(
     ("label", "expected"),
     [
-        ("2025", "2025-01-01"),
+        ("2025", "2025-01-01"),  # also a financial year, as the README says
         ("2025-A1", "2025-01-01"),
         ("2026-S1", "2026-01-01"),
         ("2026-s2", "2026-07-01"),

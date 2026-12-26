@@ -83,6 +83,8 @@ def parse_period(label: str) -> pd.Timestamp:
     The labels follow the frequency: ``2024`` (annual), ``2024-S1``
     (half-year), ``2024-Q2`` (quarter), ``2024-06`` or ``2024-M06`` (month),
     ``2024-W23`` (ISO week, which starts on Monday) and ``2024-06-03`` (day).
+    A plain year starts on 1 January here, although a few ABS dataflows use it
+    for a year from July to June (see :meth:`ABS.data`).
 
     Args:
         label (str): The label.

@@ -36,7 +36,8 @@ service's habits for you:
   string works too.
 - Returns data as a **typed long frame**, one row per series and observation,
   with each code's label and every attribute. Period labels (`2024`,
-  `2024-Q3`, `2024-07`, `2024-07-01`) become dates at the period start.
+  `2024-Q3`, `2024-07`, `2024-07-01`) become dates at the period start
+  (for financial years see [below](#period-labels-and-dates)).
 - Also offers a **wide frame** (one column per series) and the **tidy long
   shape** shared by these wrappers (`date`, the key's dimensions, `value`,
   `unit`), plus polars output.
@@ -142,7 +143,8 @@ code lists, with a hint when only the case differs.
 
 ### Period labels and dates
 
-`date` is the first day of the period. `time_period` keeps the ABS's label.
+`date` is the first day of the period that the label names in the calendar.
+`time_period` keeps the ABS's label.
 
 | Frequency | Label | `date` |
 |---|---|---|
@@ -152,6 +154,21 @@ code lists, with a hint when only the case differs.
 | monthly | `2025-12` | 2025-12-01 |
 | weekly | `2026-W43` | 2026-10-19 (the ISO week's Monday) |
 | daily | `2026-11-03` | 2026-11-03 |
+
+**Financial years.** Some dataflows, often with `_FY` in their id, hold years
+from July to June under a plain year, and `date` is then 1 January of that
+label, not the first day of the year. The ABS names these years in two ways:
+
+| Dataflow | Label | Year | Begins | `date` |
+|---|---|---|---|---|
+| `ABS_NOM_VISA_FY` (overseas migration by visa) | `2023` | 2022-23 | 1 July 2022 | 2023-01-01 |
+| `TRADE_SERV_CNTRY_FY` (trade in services by country) | `2024` | 2024-25 | 1 July 2024 | 2024-01-01 |
+
+So the date is half a year late in the first and half a year early in the
+second, and the two must not be joined on `date`. Look up at the ABS which year
+a label means before you join such data with others. The long shape keeps the
+label and every attribute the ABS sends; the tidy and wide shapes have the date
+only.
 
 `start` and `end` take the same labels (or a `datetime.date`); both are
 inclusive, and a coarser label covers its whole period: `end="2025"` includes

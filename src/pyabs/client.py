@@ -768,6 +768,13 @@ class ABS(BaseClient):
         (``unit_measure``, ``obs_status``, ``base_period``, ...), all as text
         under the ABS's ids in lower case. Rows are sorted by key, then date.
 
+        A plain year is dated 1 January, also in the dataflows whose years
+        run from July to June. There the date is half a year late when the
+        ABS names the year by its end (``ABS_NOM_VISA_FY``: ``2023`` is
+        2022-23) and half a year early when it names it by its start
+        (``TRADE_SERV_CNTRY_FY``: ``2024`` is 2024-25). Only the long frame
+        keeps the label.
+
         ``wide=True`` pivots to ``date`` plus one column per series key;
         ``tidy=True`` returns the long shape shared with the other wrappers:
         ``date``, the key's dimensions, ``value`` and ``unit``

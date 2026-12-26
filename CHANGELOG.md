@@ -61,6 +61,12 @@ and this project adheres to [Semantic Versioning](https://semver.org).
   `update_csv` and `new_observations` now take any file without rows, also one
   left by an older version, as a first run. `data` returns the same columns
   when nothing matches; it returned a frame without columns.
+- The README and the docstrings said that `date` is the first day of the
+  period. That is not so for years from July to June, which get 1 January of
+  their label: half a year late in `ABS_NOM_VISA_FY` (`2023` is 2022-23) and
+  half a year early in `TRADE_SERV_CNTRY_FY` (`2024` is 2024-25). The dates
+  stay as they were; the texts now say what they mean. No file has to be
+  fetched again, but check any join on `date` with such data.
 - Files written on Windows take the rights of their folder. `to_csv`,
   `to_excel`, `to_parquet`, `to_json`, `update_csv` and `--out` left a file
   that only its owner and administrators could open, which matters in a shared
