@@ -83,11 +83,25 @@ def test_update_csv_tidy_new_release(
     assert path.read_bytes() == fresh.read_bytes()
 
 
-def test_lookback_start_without_dates(tmp_path: Path) -> None:
+@pytest.mark.parametrize("tidy", [False, True])
+@pytest.mark.parametrize("content", ["", "\n", "date,value,unit\n", "key,region\n"])
+def test_a_file_without_rows_counts_as_no_file(
+    client: ABS, tmp_path: Path, content: str, *, tidy: bool
+) -> None:
+    """This function checks the first run over an export of a key without observations."""
+    path = tmp_path / "cpi.csv"
+    path.write_text(content, "utf-8")
+    assert len(client.new_observations(path, CPI, CPI_KEY, tidy=tidy)) == 10
+    assert len(client.update_csv(path, CPI, CPI_KEY, tidy=tidy)) == 10
+    fresh = tmp_path / "fresh.csv"
+    client.update_csv(fresh, CPI, CPI_KEY, tidy=tidy)
+    assert path.read_bytes() == fresh.read_bytes()
+
+
+def test_lookback_start_without_dates() -> None:
     """This function checks that a stored file without dates gives no start."""
-    path = tmp_path / "x.csv"
-    path.write_text("date,region,value,unit\n,50,1,IN\n", "utf-8")
-    assert incremental._lookback_start(path, 10, tidy=True) is None
+    stored = pd.DataFrame({"date": [None], "region": ["50"], "value": [1.0]})
+    assert incremental._lookback_start(stored, 10, tidy=True) is None
 
 
 def test_update_csv_refuses_other_columns(client: ABS, tmp_path: Path) -> None:

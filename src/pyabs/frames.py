@@ -122,6 +122,17 @@ def _columns(header: Sequence[str]) -> tuple[list[str], list[str], bool]:
     return names[: len(cells)], dims, labels
 
 
+def _no_rows() -> pd.DataFrame:
+    """
+    This function returns the long frame of an answer without observations.
+
+    Returns:
+        pd.DataFrame: No rows, and the columns that every long frame has.
+    """
+    kinds = {_KEY: "str", _PERIOD: "str", _DATE: "datetime64[ns]", _VALUE: "float64"}
+    return pd.DataFrame({name: pd.Series(dtype=kind) for name, kind in kinds.items()})
+
+
 def _typed(text: str) -> tuple[pd.DataFrame, list[str]]:
     """
     This function builds the typed long frame from an SDMX-CSV answer.
@@ -136,12 +147,12 @@ def _typed(text: str) -> tuple[pd.DataFrame, list[str]]:
         text (str): The CSV body.
 
     Returns:
-        tuple[pd.DataFrame, list[str]]: The rows (empty, without columns, for
-        no observations) and the dimension columns.
+        tuple[pd.DataFrame, list[str]]: The rows (see :func:`_no_rows` for no
+        observations) and the dimension columns.
     """
     raw = _read_csv(text)
     if raw.empty:
-        return raw, []
+        return _no_rows(), []
     names, dims, _ = _columns(raw.iloc[0].fillna("").tolist())
     frame = raw.iloc[1:].copy()
     frame.columns = pd.Index(names)
@@ -154,7 +165,7 @@ def _typed(text: str) -> tuple[pd.DataFrame, list[str]]:
         ],
     ]
     if frame.empty:
-        return pd.DataFrame(), dims
+        return _no_rows(), dims
     key = frame[dims].fillna("").astype(str).agg(".".join, axis=1) if dims else ""
     frame.insert(0, _KEY, key)
     labels = frame[_PERIOD].astype(str)

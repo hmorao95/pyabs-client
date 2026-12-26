@@ -237,6 +237,43 @@ def test_data_all_series_warns(
     assert client.data(CPI, "1.10001.10.99.Q", wide=True).columns.tolist() == ["date"]
 
 
+@pytest.mark.parametrize(
+    ("options", "header"),
+    [
+        ({}, b"key,time_period,date,obs_value\n"),
+        ({"tidy": True}, b"date,value,unit\n"),
+        ({"wide": True}, b"date\n"),
+    ],
+)
+def test_export_without_observations(
+    client: ABS, tmp_path: Path, options: dict[str, bool], header: bytes
+) -> None:
+    """This function checks that a key without observations gives a file with a header."""
+    path = client.to_csv(tmp_path / "a.csv", CPI, "1.10001.10.99.Q", **options)
+    assert path.read_bytes() == header
+    assert pd.read_csv(path).empty
+    for write, name in (
+        (client.to_excel, "a.xlsx"),
+        (client.to_parquet, "a.parquet"),
+        (client.to_json, "a.json"),
+    ):
+        assert write(tmp_path / name, CPI, "1.10001.10.99.Q", **options).exists()
+
+
+def test_start_after_end_keeps_a_good_file(
+    client: ABS, fake: FakeAbs, tmp_path: Path
+) -> None:
+    """This function checks that a start after the end is refused before anything is written."""
+    path = client.to_csv(tmp_path / "a.csv", CPI, CPI_KEY)
+    written, asked = path.read_bytes(), len(fake.data_calls())
+    writers = (client.to_csv, client.to_excel, client.to_parquet, client.to_json)
+    for write in (*writers, client.update_csv):
+        with pytest.raises(ValueError, match="is after end="):
+            write(path, CPI, CPI_KEY, start="2026-Q3", end="2026-Q2")
+    assert path.read_bytes() == written
+    assert len(fake.data_calls()) == asked
+
+
 def test_data_argument_errors(client: ABS) -> None:
     """This function checks that bad bounds, counts and shapes are refused before any request."""
     with pytest.raises(ValueError, match="is after end"):

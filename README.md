@@ -209,7 +209,8 @@ returns a `polars.DataFrame` in any shape.
 
 `update_csv(path, flow, key, ...)` keeps a CSV of the long or tidy shape.
 
-- The first run writes the full extract (from `start`, if given).
+- The first run writes the full extract (from `start`, if given). A file
+  without rows counts as no file.
 - Later runs re-fetch a look-back window. It starts `lookback_days` (730 by
   default) before the earliest of the series' last stored dates, so a series
   that lags the others is re-read too. Seasonally adjusted series are revised
@@ -287,7 +288,8 @@ skip unchanged dataflows and `update_csv()` to keep your own copy current.
 ## Errors
 
 - A key that matches nothing (HTTP 404 `NoRecordsFound`) returns an empty
-  frame.
+  frame with the columns that every answer has, and an export writes only the
+  header.
 - A key with the wrong number of dimensions comes back as HTTP 403 with
   "Not enough key values in query"; it is not a ban. An unknown dataflow is a
   404. Both raise `pyabs.ABSError` with the service's one-line reason.

@@ -15,6 +15,13 @@ and this project adheres to [Semantic Versioning](https://semver.org).
   between 0.2.0 and this version, never on PyPI). The cause is in wrapkit's
   `update_frame` (0.11.0 to 0.11.8), so `update_csv` takes its steps one by
   one, as in 0.2.0. No file has to be fetched again.
+- An export of a key without observations writes a header (`key`,
+  `time_period`, `date`, `obs_value`; tidy: `date`, `value`, `unit`). It wrote
+  a single line break, on which `update_csv` stopped with "No columns to parse
+  from file"; a tidy one stopped with an error about its columns.
+  `update_csv` and `new_observations` now take any file without rows, also one
+  left by an older version, as a first run. `data` returns the same columns
+  when nothing matches; it returned a frame without columns.
 - Files written on Windows take the rights of their folder. `to_csv`,
   `to_excel`, `to_parquet`, `to_json`, `update_csv` and `--out` left a file
   that only its owner and administrators could open, which matters in a shared

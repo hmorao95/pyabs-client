@@ -68,10 +68,7 @@ import pandas as pd  # For the result frames
 from wrapkit.client import BaseClient  # For the shared client base
 from wrapkit.frames import as_polars as _to_polars  # For the polars conversion
 from wrapkit.http import RateLimit, RetryPolicy  # For the request limit and retry rules
-from wrapkit.incremental import (
-    read_existing,  # For reading what is already held
-    select_new,  # For picking new and revised rows
-)
+from wrapkit.incremental import select_new  # For picking new and revised rows
 from wrapkit.log import package_logger  # For the package logger
 
 from pyabs.exceptions import (
@@ -84,11 +81,10 @@ from pyabs.frames import _to_tidy, _to_wide, _typed  # For the wide and tidy sha
 from pyabs.incremental import (
     _LOOKBACK_DAYS,  # For the default look-back
     _apply_update,  # For merging fetched rows into the CSV
-    _checked,  # For checking a stored extract's shape
     _key_value,  # For the key and compared columns
     _lookback_start,  # For the look-back start
     _no_wide,  # For refusing the wide shape
-    _numeric,  # For the numeric value columns
+    _stored_rows,  # For reading a stored extract
 )
 from pyabs.keys import (
     _AGENCY,  # For the default agency
@@ -768,7 +764,9 @@ class ABS(BaseClient):
         ``date``, the key's dimensions, ``value`` and ``unit``
         (``UNIT_MEASURE`` with ``UNIT_MULT`` folded in: ``AUD millions``).
 
-        A query that matches nothing returns an empty frame. Both period
+        A query that matches nothing returns an empty frame with the columns
+        that every answer has (``key``, ``time_period``, ``date`` and
+        ``obs_value``; tidy: ``date``, ``value`` and ``unit``). Both period
         bounds are inclusive; a coarser label covers its whole period
         (``end="2024"`` includes 2024-Q4 and 2024-12).
 
@@ -961,7 +959,8 @@ class ABS(BaseClient):
 
         Args:
             existing (pd.DataFrame | str | Path): The prior extract (long or
-                tidy), or a path to its CSV (a missing file counts as empty).
+                tidy), or a path to its CSV (a missing file, or one without
+                rows, counts as empty).
             flow (str): The dataflow.
             key (KeySpec): The key.
             include_revisions (bool): Also return revised rows.
@@ -973,18 +972,11 @@ class ABS(BaseClient):
         """
         tidy = bool(kwargs.get("tidy"))
         _no_wide(kwargs)
+        prior = _stored_rows(existing, tidy=tidy)
         fresh = self._fetch(flow, key, kwargs)
         if fresh.empty:
             return fresh
         keys, values = _key_value(fresh, tidy=tidy)
-        prior = read_existing(existing, fresh, _numeric(values))
-        if len(prior.columns):  # an empty DataFrame() means nothing stored yet
-            source = (
-                "The existing extract"
-                if isinstance(existing, pd.DataFrame)
-                else existing
-            )
-            _checked(prior, source, tidy=tidy)
         new = select_new(
             fresh, prior, keys, values, include_revisions=include_revisions
         )
@@ -1003,7 +995,8 @@ class ABS(BaseClient):
         """
         This method incrementally updates a CSV with new and revised observations.
 
-        On the first run the full extract is written. Later runs re-fetch a
+        On the first run (no file yet, or a file without rows) the full
+        extract is written. Later runs re-fetch a
         look-back window: from ``lookback_days`` (730 by default) before the
         earliest of the series' last stored dates. The rows are upserted on
         the key (series key and date; in the tidy shape the dimensions and
@@ -1033,19 +1026,19 @@ class ABS(BaseClient):
         path = Path(path)
         tidy = bool(kwargs.get("tidy"))
         _no_wide(kwargs)
-        options = {k: v for k, v in kwargs.items() if k not in {"tidy", "as_polars"}}
-        stored = path.exists() and path.stat().st_size > 0
-        if stored and options.get("start") is None:
-            options["start"] = _lookback_start(path, lookback_days, tidy=tidy)
-        long = self.data(flow, key, **options)
-        fresh = _to_tidy(long) if tidy else long
+        _check_target(path)
+        prior = _stored_rows(path, tidy=tidy)
+        options = dict(kwargs)
+        if not prior.empty and options.get("start") is None:
+            options["start"] = _lookback_start(prior, lookback_days, tidy=tidy)
+        fresh = self._fetch(flow, key, options)
         if fresh.empty:
-            if stored:
-                _log.info("%s is already up to date", path)
-            else:
+            if prior.empty:
                 _log.info("Nothing to write to %s", path)
+            else:
+                _log.info("No observations found; %s is left as it is", path)
             return fresh
-        return _apply_update(path, fresh, tidy=tidy)
+        return _apply_update(path, prior, fresh, tidy=tidy)
 
 
 def _count(value: int | None, name: str) -> str | None:
