@@ -1,6 +1,6 @@
 [project]
 name = "pyabs-client"
-version = "0.2.0"
+version = "0.3.0"
 description = "Python wrapper for the Australian Bureau of Statistics (ABS) Data API (beta, SDMX 2.1): search dataflows, describe their dimensions and codes, and fetch ABS statistics as typed, wide or tidy time series, within the API's 30 s, 10 MB and 5,000-character limits."
 readme = "README.md"
 requires-python = ">=3.12"

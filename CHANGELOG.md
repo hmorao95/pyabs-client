@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-26
+
 ### Fixed
 
 - `update_csv` no longer joins two reference years in one series. When the ABS
@@ -222,6 +224,7 @@ The first release on PyPI (`pip install pyabs-client`).
 - Network-mocked test suite on trimmed ABS answers, one opt-in live test,
   Sphinx docs.
 
-[Unreleased]: https://github.com/hmorao95/pyabs-client/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/hmorao95/pyabs-client/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/hmorao95/pyabs-client/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/hmorao95/pyabs-client/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/hmorao95/pyabs-client/releases/tag/v0.1.0
