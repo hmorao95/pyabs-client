@@ -125,6 +125,9 @@ def test_dims_parsing() -> None:
     }
     with pytest.raises(ValueError, match="DIMENSION=CODE pairs"):
         cli_module._dims("REGION")
+    for again in ("REGION=50;REGION=1", "region=50;FREQ=Q; Region =1"):
+        with pytest.raises(ValueError, match=r"names REGION twice.*REGION=50\+1\."):
+            cli_module._dims(again)
 
 
 def test_main_turns_errors_into_exit_code(

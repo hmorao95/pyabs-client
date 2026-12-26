@@ -138,10 +138,17 @@ def build_key(dimensions: Sequence[str], values: Mapping[str, Any]) -> str:
         str: The key, such as ``1.10001..50+1.``.
 
     Raises:
-        ValueError: If a name is not one of the dimensions.
+        ValueError: If a name is not one of the dimensions, or two names are
+            the same dimension (``region`` and ``REGION``).
     """
     order = [d.upper() for d in dimensions]
     given = {str(k).strip().upper(): v for k, v in values.items()}
+    if len(given) < len(values):
+        msg = (
+            f"A dimension is named twice in {', '.join(map(str, values))}; give "
+            "its codes together, as a list or joined by '+'."
+        )
+        raise ValueError(msg)
     if unknown := sorted(set(given) - set(order)):
         msg = (
             f"Unknown dimension(s) {', '.join(unknown)}; the key's dimensions "

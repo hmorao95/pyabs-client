@@ -31,6 +31,8 @@ def test_build_key() -> None:
     assert build_key(DIMS, {"freq": "Q", "tsest": None}) == "....Q"
     assert build_key(DIMS, {"index": 10001, "tsest": np.int64(10)}) == ".10001.10.."
     assert build_key(DIMS, {}) == "...."
+    with pytest.raises(ValueError, match="named twice in region, REGION; give"):
+        build_key(DIMS, {"region": "50", "REGION": "1"})
     with pytest.raises(ValueError, match=r"Unknown dimension\(s\) STATE"):
         build_key(DIMS, {"state": "1"})
 

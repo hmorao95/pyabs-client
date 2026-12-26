@@ -359,9 +359,10 @@ uv run pyabs-client data CPI 1.10001.10.50.Q --last-n 1 --no-labels
 uv run pyabs-client update-csv cpi.csv CPI 1.10001.10.50+1.Q --start 2000-Q1 --tidy
 ```
 
-`--dims` takes `DIMENSION=CODE` pairs separated by `;`. Printed long frames
-show the key, period, value, status, unit and multiplier; `--out` writes
-every column and picks the format from the suffix (`.csv`, `.xlsx`,
+`--dims` takes `DIMENSION=CODE` pairs separated by `;`; several codes of one
+dimension are joined by `+`, and a dimension named twice is refused. Printed
+long frames show the key, period, value, status, unit and multiplier; `--out`
+writes every column and picks the format from the suffix (`.csv`, `.xlsx`,
 `.parquet`, `.json`). A failed command prints a one-line `Error: ...` and
 exits with code 1.
 

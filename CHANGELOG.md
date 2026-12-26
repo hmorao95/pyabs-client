@@ -43,6 +43,13 @@ and this project adheres to [Semantic Versioning](https://semver.org).
   between 0.2.0 and this version, never on PyPI). The cause is in wrapkit's
   `update_frame` (0.11.0 to 0.11.8), so `update_csv` takes its steps one by
   one, as in 0.2.0. No file has to be fetched again.
+- `--dims "REGION=50;REGION=1"` is refused, with the form to use
+  (`REGION=50+1`). The last code replaced the first without a message (since
+  0.1.0). A mapping that names one dimension in two spellings (`region` and
+  `REGION`) is refused too. **Files to fetch again:** those made with a
+  repeated name. You recognise them by the first of its codes missing from the
+  dimension's column. A file kept with `update-csv` is completed by one run
+  with the right `--dims`.
 - `new_observations` against a DataFrame made by `pandas.read_csv` no longer
   returns every row as revised. pandas reads a code such as the CPI's base
   period `25` as a number, which was not equal to the text the ABS sends. The
