@@ -6,6 +6,7 @@ Pure helpers, no HTTP.
 
 from __future__ import annotations  # For postponed evaluation of annotations
 
+import contextlib  # For skipping days that do not exist
 import datetime as dt  # For period start dates
 import re  # For matching period labels
 from typing import TYPE_CHECKING  # For imports needed only by the type checker
@@ -24,6 +25,10 @@ _QUARTER = re.compile(r"^(\d{4})-Q([1-4])$")
 _MONTH = re.compile(r"^(\d{4})-M?(0[1-9]|1[0-2])$")
 _WEEK = re.compile(r"^(\d{4})-W(\d{2})$")
 _DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+# A day in figures as a bound: the year first, or last.
+_YEAR_FIRST = re.compile(r"^(\d{4})[/.](\d{1,2})[/.](\d{1,2})$")
+_YEAR_LAST = re.compile(r"^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$")
 
 # Each label pattern with the first day of its period.
 _PERIODS: tuple[tuple[re.Pattern[str], Callable[[re.Match[str]], dt.date]], ...] = (
@@ -117,30 +122,65 @@ def _period_after(label: str) -> pd.Timestamp:
     return start + length
 
 
+def _days(text: str) -> set[dt.date]:
+    """
+    This function lists the days that a date in figures can mean.
+
+    Args:
+        text (str): Such as ``20261101``, ``2026-11-01T00:00:00Z``,
+            ``2026/11/01``, ``30/11/2026`` or ``01/11/2026``.
+
+    Returns:
+        set[dt.date]: One day; two if day and month could change places;
+        none if the text is not such a date.
+    """
+    if m := _YEAR_FIRST.match(text):
+        orders = [(m[1], m[2], m[3])]
+    elif m := _YEAR_LAST.match(text):
+        orders = [(m[3], m[2], m[1]), (m[3], m[1], m[2])]
+    else:
+        try:
+            return {dt.datetime.fromisoformat(text).date()}
+        except ValueError:
+            return set()
+    days = set()
+    for year, month, day in orders:
+        with contextlib.suppress(ValueError):  # no such day, as in month 30
+            days.add(dt.date(int(year), int(month), int(day)))
+    return days
+
+
 def _bound(value: str | dt.date | None, name: str) -> str | None:
     """
     This function checks a ``start``/``end`` argument and returns it as the service expects it.
 
     Args:
-        value (str | dt.date | None): A period label or a date.
+        value (str | dt.date | None): A period label, a date, or a date in
+            figures that can be read in one way.
         name (str): The argument name, for the error message.
 
     Returns:
         str | None: The label (dates in ISO form), or ``None``.
 
     Raises:
-        ValueError: If the value is not a period label.
+        ValueError: If the value is neither, or a date with two readings.
     """
     if value is None:
         return None
-    if isinstance(value, dt.date):
+    if isinstance(value, dt.date) and not pd.isna(value):
         day = value.date() if isinstance(value, dt.datetime) else value
         return day.isoformat()
-    label = str(value).strip().upper()
-    if _period_start(label) is None:
-        msg = (
-            f"{name}={value!r} is not a period; use 2024, 2024-S1, 2024-Q2, "
-            "2024-06, 2024-W23 or 2024-06-03."
-        )
+    label = str(value).strip().upper()  # a numpy date gives its ISO text
+    if _period_start(label) is not None:
+        return label
+    days = sorted(_days(label))
+    if len(days) == 1:
+        return days[0].isoformat()
+    if days:
+        msg = f"{name}={value!r} can be {days[0]} or {days[1]}; write it in that form."
         raise ValueError(msg)
-    return label
+    msg = (
+        f"{name}={value!r} is not a period; use 2024, 2024-S1, 2024-Q2, "
+        "2024-06, 2024-W23 or 2024-06-03."
+    )
+    raise ValueError(msg)

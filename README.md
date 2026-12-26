@@ -156,6 +156,9 @@ code lists, with a hint when only the case differs.
 `start` and `end` take the same labels (or a `datetime.date`); both are
 inclusive, and a coarser label covers its whole period: `end="2025"` includes
 2025-Q4 and 2025-12. `parse_period(label)` does the conversion on its own.
+Other dates are taken if they can be read in one way (`20261103`,
+`2026-11-03T00:00`, `30/11/2026`); `01/11/2026` is refused, since it can be 1
+November or 11 January.
 
 ### Units
 

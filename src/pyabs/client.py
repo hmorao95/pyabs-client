@@ -793,7 +793,9 @@ class ABS(BaseClient):
                 characters), a mapping of dimension values (``{"measure":
                 "1", "region": ["50", "1"]}``, checked against the code lists)
                 or ``None`` for every series of the dataflow.
-            start (str | dt.date | None): Inclusive first period.
+            start (str | dt.date | None): Inclusive first period: a label
+                (``2024``, ``2024-Q2``, ``2024-06``) or a date. A date in
+                figures with two readings (``01/11/2026``) is refused.
             end (str | dt.date | None): Inclusive last period.
             first_n (int | None): At most this many observations per series,
                 counting from the first.

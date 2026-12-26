@@ -71,6 +71,10 @@ and this project adheres to [Semantic Versioning](https://semver.org).
 
 ### Changed
 
+- `start` and `end` also take dates that can be read in one way (`20261103`,
+  `2026-11-03T00:00:00Z`, `2026/11/03`, `30/11/2026`, a numpy date). The
+  message for a date with two readings (`01/11/2026`), which was refused
+  before too, gives both. `pandas.NaT` is refused; it was sent to the ABS.
 - The first file that `update_csv` writes is sorted by the key (series key and
   date; in the tidy shape the dimensions and date), as later runs already were.
 - `update_csv` refuses a stored file with other columns than the fetched rows,
