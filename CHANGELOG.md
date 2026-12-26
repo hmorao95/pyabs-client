@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
 
+### Fixed
+
+- Files written on Windows take the rights of their folder. `to_csv`,
+  `to_excel`, `to_parquet`, `to_json`, `update_csv` and `--out` left a file
+  that only its owner and administrators could open, which matters in a shared
+  folder (since 0.2.0). To repair such a file, write it again. An existing file
+  now keeps its mode (Linux, macOS), a symbolic link goes on pointing to the
+  file that is replaced, and a file that is read-only or open in another
+  program is refused before the request.
+
 ### Changed
 
 - `update_csv` now runs on wrapkit's shared update,

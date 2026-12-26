@@ -72,7 +72,6 @@ from wrapkit.incremental import (
     read_existing,  # For reading what is already held
     select_new,  # For picking new and revised rows
 )
-from wrapkit.io import write_frame  # For writing frames to files
 from wrapkit.log import package_logger  # For the package logger
 
 from pyabs.exceptions import (
@@ -80,6 +79,7 @@ from pyabs.exceptions import (
     BlockedError,  # For the gateway-block error
     QueryTooLargeError,  # For the too-large-query error
 )
+from pyabs.files import _check_target, _write_file  # For writing result files
 from pyabs.frames import _to_tidy, _to_wide, _typed  # For the wide and tidy shapes
 from pyabs.incremental import (
     _LOOKBACK_DAYS,  # For the default look-back
@@ -851,6 +851,9 @@ class ABS(BaseClient):
         """
         This method fetches with :meth:`data` and writes the result.
 
+        A file that cannot be written (read-only, open in another program, in
+        a folder that does not exist) is refused before the request.
+
         Args:
             path (str | Path): Destination.
             fmt (FrameFormat): Output format.
@@ -861,8 +864,9 @@ class ABS(BaseClient):
         Returns:
             Path: The path written.
         """
+        _check_target(path)
         frame = self._fetch(flow, key, kwargs)
-        written = write_frame(frame, path, fmt)
+        written = _write_file(frame, path, fmt)
         _log.info("Wrote %d rows to %s", len(frame), written)
         return written
 

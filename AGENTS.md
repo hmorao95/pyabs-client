@@ -26,6 +26,9 @@ Layout:
     constants (`BASE_URL`, `ABS_LIMIT`).
   - `exceptions.py`: `ABSError`, `QueryTooLargeError`, `BlockedError`, and
     wrapkit's `RateLimitError`, re-exported.
+  - `files.py`: writing a result file whole, beside the one it replaces
+    (wrapkit's `write_frame` makes the file; see the docstring for why it is
+    copied).
   - `models.py`: `Availability` and the parsed structure records.
   - `periods.py`: `parse_period`, period starts, lengths and bounds.
   - `keys.py`: `KeySpec`, `build_key`, `MAX_KEY_LENGTH`, dataflow references

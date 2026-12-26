@@ -366,6 +366,8 @@ src/pyabs/
   client.py            The client for the Australian Bureau of Statistics (ABS)
                        Data API.
   exceptions.py        Exceptions raised by `pyabs`.
+  files.py             Result files, written whole or not at all, beside the file
+                       they replace.
   frames.py            DataFrame helpers: reading the CSV answers, typing, the
                        tidy and wide shapes.
   incremental.py       Incremental updates: the look-back window and the upsert
@@ -385,6 +387,8 @@ tests/
                        logging.
   test_client.py       Tests for `pyabs.client`: dataflows, structure,
                        availability, data, HTTP.
+  test_files.py        Tests for `pyabs.files`: the rights, mode and link of the
+                       file written, and refused files.
   test_frames.py       Tests for `pyabs.frames`: the CSV columns, units, wide,
                        tidy and polars shapes.
   test_incremental.py  Tests for `pyabs.incremental`: `update_csv` and
