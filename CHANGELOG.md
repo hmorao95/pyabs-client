@@ -16,14 +16,15 @@ and this project adheres to [Semantic Versioning](https://semver.org).
   kept the old prices, with a false jump in between and no message (since
   0.1.0). The file's whole range is now read again in a second request, with a
   warning; with a `start` or `end` that would leave older rows behind,
-  `update_csv` raises `ValueError` and leaves the file as it is. The README
-  says how a change is noticed and what can be missed. **Files to fetch
-  again:** none is known today. The last change of GDP's reference year, of 2
-  December 2026, is older than this package. If you go on using 0.2.0 or
-  earlier, do it after each such change: run `update_csv` once with `start` at
-  the file's first date. You recognise a mixed file by a jump in the growth
-  rate about two years before the update, or, for an index in the long shape,
-  by two `base_period` codes under one key.
+  `update_csv` raises `ValueError` and leaves the file as it is. A series whose
+  values all moved in the same direction is read again as well, since large
+  revisions can hide the change. The README says how a change is noticed and
+  what is missed. **Files to fetch again:** none is known today. The last
+  change of GDP's reference year, of 2 December 2026, is older than this
+  package. If you go on using 0.2.0 or earlier, do it after each such change:
+  run `update_csv` once with `start` at the file's first date. You recognise a
+  mixed file by a jump in the growth rate about two years before the update,
+  or, for an index in the long shape, by two `base_period` codes under one key.
 - A series that is new to the file is stored with its whole history. When the
   ABS added a region or an item under an open key, or you added a code to the
   key, `update_csv` stored its last two years only, without a message (since
@@ -37,6 +38,10 @@ and this project adheres to [Semantic Versioning](https://semver.org).
   29 February it started on 2 January, one day after the first day of the
   oldest annual, quarterly or monthly period. No file has to be fetched again
   for this.
+- The look-back of a file with projections counts from today. It counted from
+  the last projected year, so that only the last years of the projection were
+  read again (since 0.1.0). **Files to fetch again:** those with dates in the
+  future. Run `update_csv` once with `start` at the file's first date.
 - `update_csv(..., tidy=True)` can update the CPI and any other dataflow with a
   dimension `INDEX`, the README's own example. The first run worked, and the
   next one with a new or revised quarter stopped with a `KeyError` (only
@@ -73,7 +78,9 @@ and this project adheres to [Semantic Versioning](https://semver.org).
   folder (since 0.2.0). To repair such a file, write it again. An existing file
   now keeps its mode (Linux, macOS), a symbolic link goes on pointing to the
   file that is replaced, and a file that is read-only or open in another
-  program is refused before the request.
+  program is refused before the request. A device or a pipe such as
+  `/dev/stdout` is written to; it stopped with an error, or was replaced by a
+  file if you were allowed to.
 
 ### Changed
 

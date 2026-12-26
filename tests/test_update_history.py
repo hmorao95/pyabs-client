@@ -131,19 +131,25 @@ LEVELS = [500.4, 503.1, 505.8, 507.2, 509.9, 512.5, 515.1, 517.6, 520.3]
         (LEVELS, LEVELS, False),
         (LEVELS, [*LEVELS[:6], 516.0, 519.0, 523.0], False),
         (LEVELS, [v * (1 + 0.004 * (-1) ** i) for i, v in enumerate(LEVELS)], False),
-        (LEVELS, [v * (1.002 + 0.0005 * i) for i, v in enumerate(LEVELS)], False),
         (LEVELS, [*[v * 1.03 for v in LEVELS[:8]], LEVELS[8]], False),
-        # Rounding: fewer decimals, and shares that moved by one step.
-        ([5.26, 4.87, 4.96, 5.17], [5.3, 4.9, 5.0, 5.2], False),
+        (LEVELS, [*[v * 1.03 for v in LEVELS[:8]], LEVELS[8] * 0.99], False),
+        # Open: all moved in one direction, as revisions do, or revisions of a new year.
+        (LEVELS, [v * (1.002 + 0.0005 * i) for i, v in enumerate(LEVELS)], None),
+        (LEVELS, [*[v * 1.03 for v in LEVELS[:8]], LEVELS[8] * 1.05], None),
+        (LEVELS, [*[v * 1.03 for v in LEVELS[:8]], LEVELS[8] * 1.01], None),
+        (LEVELS, [v * (1.008 + 0.003 * (-1) ** i) for i, v in enumerate(LEVELS)], None),
+        # Rounding: fewer decimals, shares that moved by one step, small numbers.
         ([103.93, 104.21, 105.48], [103.9, 104.2, 105.5], False),
-        ([3.9, 4.0, 4.1, 4.2] * 3, [4.0, 4.1, 4.2, 4.3] * 3, False),
-        ([45000.0, 45200.0, 45100.0], [45100.0, 45300.0, 45200.0], False),
+        ([3.9, 4.0, 4.1, 4.2] * 3, [3.9, 4.0, 4.2, 4.3] * 3, False),
+        ([3.9, 4.0, 4.1, 4.2] * 3, [4.0, 4.1, 4.2, 4.3] * 3, None),
+        ([12.0, 25.0, 31.0, 18.0], [12.0, 26.0, 32.0, 19.0], None),
         # Zeros: they say nothing, and values set to zero are no factor.
         ([0.0] * 9, [0.0] * 9, False),
         ([0.0] * 9, LEVELS, False),
         (LEVELS, [0.0] * 9, False),
         (LEVELS, [0.0] * 6 + [600.0] * 3, False),
         ([0.0, *LEVELS], [0.0, *[round(v * 1.03, 1) for v in LEVELS]], True),
+        (LEVELS, [*[v * 1.03 for v in LEVELS[:8]], -LEVELS[8]], False),
         (LEVELS, [-v for v in LEVELS], False),
         # Too few values: only a shift of one per cent leaves a doubt.
         (LEVELS[:1], [LEVELS[0] * 1.03], None),
@@ -179,21 +185,40 @@ def test_ordinary_updates_stay_one_request(
     assert warnings(caplog) == []
 
 
-def test_a_window_too_short_to_tell(
-    service: FakeSeries, tmp_path: Path, caplog: pytest.LogCaptureFixture
+@pytest.mark.parametrize(
+    ("factor", "latest", "days"),
+    [(1.03, 1.03, 0), (1.03, 1.0, 730), (1.004, 1.002, 730)],
+)
+def test_a_conversion_hidden_by_revisions(
+    service: FakeSeries,
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    factor: float,
+    latest: float,
+    days: int,
 ) -> None:
-    """This function checks that one or two values are not enough, and that the log says so."""
-    path = tmp_path / "gdp.csv"
-    update(path)
-    service.series[GDP] = quarters("2015Q1", "2026Q4", 1.03)
+    """This function checks that values moving in one direction are reason enough to read more."""
+    path, chosen = tmp_path / "gdp.csv", tmp_path / "chosen.csv"
+    both = ".50.Q"
+    service.series["2.50.Q"] = dict.fromkeys(quarters("2015Q1", "2026Q3"), 7.0)
+    update(path, both)
+    update(chosen, both)
+    service.series[GDP] = quarters("2015Q1", "2026Q4", factor)
+    service.series[GDP]["2026-Q3"] *= latest * 1.01 / factor
     service.asked.clear()
-    update(path, lookback_days=0)
-    assert len(service.asked) == 1
+    update(path, both, lookback_days=days)
+    assert [(k, q["startPeriod"]) for k, q in service.asked][1:] == [
+        (GDP, "2015-01-01")
+    ]
+    assert warnings(caplog) == []
+    assert_like_new(path, both)
+    update(chosen, both, start="2026-Q3" if days == 0 else "2024-Q3")
     (said,) = warnings(caplog)
-    assert "too few dates" in said
+    assert "The values of 1.50.Q all moved in one direction" in said
     assert "start='2015-01-01'" in said
-    update(path, start="2015-01-01")
-    assert_like_new(path)
+    update(chosen, both, start="2015-01-01")
+    assert warnings(caplog) == []
+    assert_like_new(chosen, both)
 
 
 @pytest.mark.parametrize(
@@ -208,10 +233,11 @@ def test_a_chosen_range_never_leaves_two_reference_periods(
     update(path)
     written = path.read_bytes()
     service.series[GDP], service.base = quarters("2015Q1", "2026Q4", 1.03), "30"
-    with pytest.raises(ValueError, match="once without start, end, first_n and last_n"):
+    way_out = "once with start='2015-01-01' and without end, first_n and last_n"
+    with pytest.raises(ValueError, match=way_out):
         update(path, **options)
     assert path.read_bytes() == written
-    update(path)
+    update(path, start="2015-01-01")
     assert_like_new(path)
 
 

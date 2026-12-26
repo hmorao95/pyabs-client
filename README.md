@@ -233,9 +233,10 @@ returns a `polars.DataFrame` in any shape.
   without rows counts as no file.
 - Later runs re-fetch a look-back window. It starts `lookback_days` (730 by
   default, two calendar years) before the earliest of the series' last stored
-  dates, so a series that lags the others is re-read too. Seasonally adjusted
-  series are revised at every release. Pass `start` to choose the window
-  yourself, or a larger `lookback_days` for older revisions.
+  dates, so a series that lags the others is re-read too; in a file with
+  projections it starts that long before today. Seasonally adjusted series are
+  revised at every release. Pass `start` to choose the window yourself, or a
+  larger `lookback_days` for older revisions.
 - **Series new to the file**, which the ABS added under an open key or you
   added to the key, are read from the file's first date in a second request,
   once. With a `start` of your own there is no second request, and one warning
@@ -244,8 +245,8 @@ returns a `polars.DataFrame` in any shape.
 - **A new reference year or base period** changes every value of a series, and
   the ABS keeps the key. Chain volumes (real GDP in `ANA_AGG`) move to a new
   reference year with each September quarter. `update_csv` then reads the
-  file's whole range again in a second request and says so in a warning, so
-  the file never joins two price levels. See below for how it notices.
+  file's whole range again in a second request and says so in a warning. See
+  below for how it notices, and what it misses.
 - Rows are upserted on the series key and date (in the tidy shape, the
   dimensions and date). A file with nothing to change is left untouched.
 - The file is sorted by the key and has the same bytes on every run. Use the
@@ -258,27 +259,35 @@ How a new reference period is noticed. The CPI and other indexes carry a
 and `unit_mult` (`unit` in the tidy shape), a code that a series did not have
 before is enough. `ANA_AGG` has no such column, and the tidy shape leaves
 `base_period` out, so there the values that were read again are compared with
-the stored ones. They count as converted when
+the stored ones:
 
-- three or more moved by one factor (up to a tenth of the change, and
-  rounding), or
-- seven or more moved by about one factor (up to half of the change), if the
-  change is at least one per cent: the ABS often revises the last years in the
-  same release.
+- **They moved by one factor:** three or more agree with it to a tenth of the
+  change, or seven or more to half of the change, if that is at least one per
+  cent (the ABS often revises the last years in the same release). The file's
+  whole range is read again.
+- **They only moved in the same direction** (three or more, or fewer by at
+  least one per cent). That is a new reference period with large revisions, or
+  revisions alone. The series is read again from the file's first date, which
+  is right in both cases.
 
-A value that stayed as it was, values that moved in different directions, and
-changes below 0.1 per cent are ordinary revisions. Zeros, and values so small
-that rounding hides the change, do not count. This misses a new reference year
-that changed the values by less than the revisions of the same release did. If
-you know of one, run once with `start` at the file's first date. An ordinary
-revision that moves every value by the same share looks like a conversion; the
-second request then does no harm. With fewer than seven dates to compare (an
-annual series, or a small `lookback_days`), a change of one per cent or more
-that is not exact gets a warning instead.
+These changes are missed, without a message:
+
+- one of up to 0.1 per cent, or of less than one per cent when only one or two
+  dates are read again (a small `lookback_days`);
+- one in a release that revised any of these values in the other direction by
+  at least as much, or changed its sign;
+- one that the values read again do not show, because they are all zero or
+  because rounding hides it in half of them or more. That can happen to a
+  change of less than about four units of the last digit.
+
+If you know of a new reference year, run once with `start` at the file's first
+date.
 
 With a `start` or `end` of your own that would leave stored rows in the old
 reference period, `update_csv` raises `ValueError` and leaves the file as it
-is. Run it once without them.
+is; the message gives the run that repairs it. If the values only moved in the
+same direction, the rows are stored and a warning names the series and that
+run.
 
 Each run is one data request, or two in the cases above. To save it, check
 `last_updated()` first and run the update only when the dataflow changed since
@@ -293,10 +302,10 @@ if abs_.last_updated("CPI") > last_run:
 It returns only the new or revised rows. Use the same key and filters on
 every run. `new_observations(existing, flow, key, ...)` returns that delta
 for a DataFrame or CSV path without writing anything. It sends one request;
-with a `start`, a warning names series that are new or in another reference
-period, whose earlier rows it does not fetch. Pass the path if you
-can: in a DataFrame made by `pandas.read_csv`, a code such as `01` has become
-the number 1, and its rows count as new or revised.
+with a `start`, warnings name series that are new, or that are or may be in
+another reference period, whose earlier rows it does not fetch. Pass the path
+if you can: in a DataFrame made by `pandas.read_csv`, a code such as `01` has
+become the number 1, and its rows count as new or revised.
 
 ## Request limits
 

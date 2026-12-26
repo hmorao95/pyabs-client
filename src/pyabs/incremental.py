@@ -51,10 +51,10 @@ _NUMBERS = (_VALUE, "value")
 # series do not have means a conversion. The tidy shape has only ``unit``.
 _MEASURED_IN = ("unit", "unit_measure", "unit_mult", "base_period")
 
-# When the columns do not tell, a common factor does (see :func:`_one_factor`).
+# When the columns do not tell, the values do (see :func:`_one_factor`).
 # Shifts are logarithms, so 0.01 is about one per cent.
 _LEAST_SHIFT = 0.001  # less is taken for a revision
-_CLEAR_SHIFT = 0.01  # enough to be told although the values were revised too
+_CLEAR_SHIFT = 0.01  # enough for one value to raise the question
 _EXACT = 0.1  # the values differ by a tenth of the shift: one factor
 _LOOSE = 0.5  # by half of it: one factor and revisions
 _FEW = 3  # the least number of values that show a factor
@@ -112,7 +112,8 @@ def _lookback_start(stored: pd.DataFrame, days: int, *, tidy: bool) -> dt.date |
 
     Each series' last stored date is found (by ``key`` in the long shape, by
     the dimensions in the tidy one); the earliest of them, less ``days``, is
-    the start, so a series that lags the others is re-read too. Every 365
+    the start, so a series that lags the others is re-read too. Projections
+    end years ahead; the days then count from today. Every 365
     days go back one calendar year, so that a window of two years keeps three
     values of an annual series when it crosses a 29 February.
 
@@ -137,8 +138,9 @@ def _lookback_start(stored: pd.DataFrame, days: int, *, tidy: bool) -> dt.date |
     last = _dates(stored).groupby(_series(stored, tidy=tidy)).max().dropna()
     if last.empty:
         return None
+    newest = min(last.min(), pd.Timestamp.now().normalize())
     years, rest = divmod(int(days), 365)
-    return (last.min() - pd.DateOffset(years=years, days=rest)).date()
+    return (newest - pd.DateOffset(years=years, days=rest)).date()
 
 
 def _dates(frame: pd.DataFrame) -> pd.Series:
@@ -232,7 +234,7 @@ def _converted(
 
     Returns:
         tuple[list[str], list[str]]: The keys of the converted series, and of
-        those with too few values in common to tell.
+        those that may be, or have only been revised.
     """
     then, now = _series(prior, tidy=tidy), _series(fresh, tidy=tidy)
     converted: set[str] = set()
@@ -262,26 +264,28 @@ def _one_factor(old: Sequence[float], new: Sequence[float]) -> bool | None:
     """
     This function tells whether one factor turned the old values of a series into the new ones.
 
-    The factor is the ratio of the sums. Each value is compared with it, and
-    the differences are measured as a share of the shift (the logarithm of
-    the factor), after what rounding explains. A factor is found when
+    The factor is the ratio of the sums, and the shift is its logarithm. The
+    answer is yes when each value agrees with the factor, after what rounding
+    explains,
 
-    * at least three values agree with it to a tenth of the shift, or
-    * the shift is at least one per cent and at least seven values agree with
-      it to half of the shift: the ABS often revises the last years in the
-      release that moves the reference year.
+    * to a tenth of the shift, with at least three values, or
+    * to half of the shift, with at least seven values and a shift of at least
+      one per cent: the ABS often revises the last years in the release that
+      moves the reference year.
 
-    A shift of less than 0.1 per cent, a value that did not move and values
-    that moved in different directions are revisions. Zeros, and values so
-    small that rounding hides the factor, are left out.
+    Larger revisions leave it open, as long as every value moved in the same
+    direction. The answer is no for a shift of up to 0.1 per cent, and when a
+    value stayed as it was or moved the other way. Zeros say nothing. Of
+    values so small that rounding hides the shift, more than half must have
+    moved in its direction.
 
     Args:
         old (Sequence[float]): The stored values.
         new (Sequence[float]): The fetched values of the same dates.
 
     Returns:
-        bool | None: ``None`` if the values agree to half of a shift of one
-        per cent or more, but are fewer than seven.
+        bool | None: ``None`` if it is open: three values or more moved in one
+        direction, or fewer by one per cent or more.
     """
     pairs = [(a, b) for a, b in zip(old, new, strict=True) if a]
     total = sum(abs(a) for a, _ in pairs)
@@ -290,22 +294,24 @@ def _one_factor(old: Sequence[float], new: Sequence[float]) -> bool | None:
     if shift <= _LEAST_SHIFT:
         return False
     steps = _rounding([b for _, b in pairs]) + factor * _rounding([a for a, _ in pairs])
+    moved = 0
     distances = []
     for a, b in pairs:
         size = factor * abs(a)
-        if 2 * steps > shift * size:  # rounding hides the factor
+        with_it = a * b > 0 and (abs(b) > abs(a) if factor > 1 else abs(b) < abs(a))
+        moved += with_it
+        if 2 * steps > shift * size:  # rounding hides the shift
             continue
-        if a * b <= 0:
+        if not with_it:
             return False
         distances.append(abs(math.log(abs(b) / size)) - steps / 2 / size)
     agree = max(distances, default=math.inf) / shift
     if agree <= _EXACT and len(distances) >= _FEW:
         return True
-    if agree > _LOOSE or shift < _CLEAR_SHIFT:
-        return False
-    if len(distances) >= _MANY:
+    if agree <= _LOOSE and len(distances) >= _MANY and shift >= _CLEAR_SHIFT:
         return True
-    return None if len(old) < _MANY else False
+    enough = moved >= _FEW or shift >= _CLEAR_SHIFT
+    return None if enough and 2 * moved > len(pairs) else False
 
 
 def _rounding(values: Sequence[float]) -> float:

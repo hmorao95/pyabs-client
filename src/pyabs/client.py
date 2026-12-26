@@ -974,8 +974,9 @@ class ABS(BaseClient):
         the tidy shape the dimensions and date) is not in ``existing``, plus,
         with ``include_revisions``, rows whose values have since changed. Pass
         ``start`` to limit the fetch. A warning in the log then names the
-        series that are new to ``existing``, or that the ABS moved to another
-        unit or reference period: their earlier rows are not fetched.
+        series that are new to ``existing``, or that the ABS moved, or may
+        have moved, to another unit or reference period: their earlier rows
+        are not fetched.
 
         Args:
             existing (pd.DataFrame | str | Path): The prior extract (long or
@@ -1000,8 +1001,9 @@ class ABS(BaseClient):
             first, start = _dates(prior).min(), _first_day(kwargs)
             if start is not None and start > first:
                 added = _added(prior, fresh, tidy=tidy)
-                converted, _ = _converted(prior, fresh, tidy=tidy)
+                converted, unclear = _converted(prior, fresh, tidy=tidy)
                 _warn_cut_short("the existing extract", [*added, *converted], first)
+                _warn_unclear("the existing extract", unclear, first)
         keys, values = _key_value(fresh, tidy=tidy)
         new = select_new(
             fresh, prior, keys, values, include_revisions=include_revisions
@@ -1024,7 +1026,8 @@ class ABS(BaseClient):
         On the first run (no file yet, or a file without rows) the full
         extract is written. Later runs re-fetch a
         look-back window: from ``lookback_days`` (730 by default, two calendar
-        years) before the earliest of the series' last stored dates. The rows
+        years) before the earliest of the series' last stored dates, or before
+        today if the file holds projections. The rows
         are upserted on the key (series key and date; in the tidy shape the
         dimensions and date): new rows are appended, changed values overwrite
         stale ones, and stored history is kept. An unchanged file is left
@@ -1038,11 +1041,13 @@ class ABS(BaseClient):
         series to another unit or reference period (a new reference year of
         chain volumes, a new base of an index), the file's whole range is read
         again, since every older value changed too. That shows by a new unit
-        or base period code, or by values that all moved by one factor; see
-        the README for the rule and its limits. With a ``start`` of your own
-        there is no second request, and a warning names the new series. When a
-        ``start`` or ``end`` would leave two reference periods in the file,
-        ``ValueError`` is raised and the file is left as it is.
+        or base period code, or by values that all moved by one factor. A
+        series whose values only moved in the same direction is read again
+        too, to be safe; see the README for the rule and what it misses. With
+        a ``start`` of your own there is no second request, and warnings name
+        the new series and the doubtful ones. When a ``start`` or ``end``
+        would leave two reference periods in the file, ``ValueError`` is
+        raised and the file is left as it is.
 
         Each other run is one data request. To save it when nothing changed,
         check :meth:`last_updated` first.
@@ -1121,38 +1126,37 @@ class ABS(BaseClient):
         cut = start is not None and start > first
         added = _added(prior, fresh, tidy=tidy) if cut else []
         converted, unclear = _converted(prior, fresh, tidy=tidy)
-        if cut and unclear and not converted:
-            _log.warning(
-                "The values of %s moved by about one factor, but too few dates "
-                "were read again to tell a revision from a new reference "
-                "period. If the ABS has moved it, run update_csv once on %s with "
-                "start='%s'.",
-                _names(unclear), path, first.date(),
-            )  # fmt: skip
         if chosen:
             _warn_cut_short(path, added, first)
-        elif cut and (converted or added):
+        elif cut and (converted or unclear or added):
             if converted:
                 _log.warning(
                     "The ABS gives %s in another unit or reference period than "
                     "%s does: reading the whole range of the file again, from %s on",
                     _names(converted), path, first.date(),
                 )  # fmt: skip
-            else:
+            elif added:
                 _log.info(
                     "Series new to %s: %s. Reading them from %s on",
                     path, _names(added), first.date(),
                 )  # fmt: skip
+            if unclear and not converted:
+                _log.info(
+                    "The values of %s all moved in one direction: reading the series "
+                    "from %s on, in case the ABS moved it to a new reference period",
+                    _names(unclear), first.date(),
+                )  # fmt: skip
             whole = {k: v for k, v in options.items() if k not in {"first_n", "last_n"}}
             whole["start"] = first.date()
-            more = self._fetch(flow, key if converted else _series_key(added), whole)
+            some = [*added, *unclear]
+            more = self._fetch(flow, key if converted else _series_key(some), whole)
             if not converted and not more.empty:
-                more = more[_series(more, tidy=tidy).isin(added)]
+                more = more[_series(more, tidy=tidy).isin(some)]
             fresh = _with_rows(fresh, more, tidy=tidy)
             _check_columns(path, prior, fresh)
             # With every row at hand: a revision that looked like a conversion
             # in the window left the older values as they were.
-            converted, _ = _converted(prior, fresh, tidy=tidy)
+            converted, unclear = _converted(prior, fresh, tidy=tidy)
         left = _left_behind(prior, fresh, converted, tidy=tidy)
         if not left.empty:
             msg = (
@@ -1161,10 +1165,13 @@ class ABS(BaseClient):
                 f"by one factor), and {len(left)} stored rows, from "
                 f"{left.min().date()} to {left.max().date()}, are not among the "
                 "rows fetched. The file would hold both, so it is left as it is. "
-                "Run update_csv once without start, end, first_n and last_n. If "
-                "the ABS no longer has those rows, write to another file."
+                f"Run update_csv once with start='{first.date()}' and without end, "
+                "first_n and last_n. If the ABS no longer has those rows, write "
+                "to another file."
             )
             raise ValueError(msg)
+        if not _left_behind(prior, fresh, unclear, tidy=tidy).empty:
+            _warn_unclear(path, unclear, first)
         return fresh
 
 
@@ -1200,6 +1207,28 @@ def _warn_cut_short(
             "there: %s. The start you gave leaves out their earlier rows; run "
             "once with start='%s' to read them.",
             source, _names(series), first.date(),
+        )  # fmt: skip
+
+
+def _warn_unclear(
+    source: str | Path, series: Sequence[str], first: pd.Timestamp
+) -> None:
+    """
+    This function warns that some series may be in another reference period than their earlier rows.
+
+    Args:
+        source (str | Path): The stored file (or a description of it).
+        series (Sequence[str]): The keys of the series; nothing is logged for
+            none.
+        first (pd.Timestamp): The first stored date.
+    """
+    if series:
+        _log.warning(
+            "The values of %s all moved in one direction. That is a revision, or "
+            "the ABS has moved the series to a new reference period, and then "
+            "%s has earlier rows in the old one. Run once with start='%s' to "
+            "read them all.",
+            _names(series), source, first.date(),
         )  # fmt: skip
 
 

@@ -122,6 +122,16 @@ def test_lookback_start_without_dates() -> None:
     assert incremental._lookback_start(stored, 10, tidy=True) is None
 
 
+def test_lookback_of_projections_counts_from_today() -> None:
+    """This function checks that a file with years to come is read again from two years ago."""
+    stored = pd.DataFrame(
+        {"date": ["2022-01-01", "2171-01-01"], "region": "50", "value": 1.0}
+    )
+    start = incremental._lookback_start(stored, 730, tidy=True)
+    assert start is not None
+    assert start.year == pd.Timestamp.now().year - 2
+
+
 def test_update_csv_refuses_other_columns(client: ABS, tmp_path: Path) -> None:
     """This function checks that a stored file with other columns raises and is left as it is."""
     path = tmp_path / "cpi.csv"
