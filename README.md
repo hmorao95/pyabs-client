@@ -234,7 +234,9 @@ if abs_.last_updated("CPI") > last_run:
 
 It returns only the new or revised rows. Use the same key and filters on
 every run. `new_observations(existing, flow, key, ...)` returns that delta
-for a DataFrame or CSV path without writing anything.
+for a DataFrame or CSV path without writing anything. Pass the path if you
+can: in a DataFrame made by `pandas.read_csv`, a code such as `01` has become
+the number 1, and its rows count as new or revised.
 
 ## Request limits
 

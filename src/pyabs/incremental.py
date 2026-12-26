@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Any  # For type-only imports and loose options
 import pandas as pd  # For reading stored CSVs and their dates
 from wrapkit.incremental import (
     SchemaChangeError,  # For refusing a file with other columns
+    key_strings,  # For spelling codes that pandas read as numbers
     read_existing,  # For reading the stored CSV
     select_new,  # For picking new and revised rows
     upsert,  # For merging fresh rows over held ones
@@ -70,8 +71,17 @@ def _stored_rows(existing: pd.DataFrame | str | Path, *, tidy: bool) -> pd.DataF
         return pd.DataFrame()
     if prior.empty:
         return pd.DataFrame()
-    source = existing if isinstance(existing, (str, Path)) else "The existing extract"
-    return _checked(prior, source, tidy=tidy)
+    if isinstance(existing, (str, Path)):
+        return _checked(prior, existing, tidy=tidy)
+    # pandas.read_csv reads a code such as 25 (or, next to an empty cell, 25.0)
+    # as a number, and with dtype=str the values as text.
+    for column in prior.columns.difference([_DATE]):
+        if column in _NUMBERS:
+            prior[column] = pd.to_numeric(prior[column], errors="coerce")
+        elif pd.api.types.is_numeric_dtype(prior[column]):
+            text = key_strings(prior, [column], date_cols=())[column]
+            prior[column] = text.mask(text == "")
+    return _checked(prior, "The existing extract", tidy=tidy)
 
 
 def _lookback_start(stored: pd.DataFrame, days: int, *, tidy: bool) -> dt.date | None:

@@ -29,6 +29,24 @@ def test_new_observations(client: ABS, fake: FakeAbs, tmp_path: Path) -> None:
         client.new_observations(prior, CPI, CPI_KEY, tidy=True)
 
 
+@pytest.mark.parametrize("tidy", [False, True])
+def test_new_observations_against_a_frame_read_back(
+    client: ABS, fake: FakeAbs, tmp_path: Path, *, tidy: bool
+) -> None:
+    """This function checks that a CSV read with pandas shows no revisions of its own."""
+    path = client.to_csv(tmp_path / "cpi.csv", CPI, CPI_KEY, tidy=tidy)
+    gap = pd.read_csv(path)
+    if not tidy:
+        assert gap["base_period"].tolist() == [25] * 10
+        gap.loc[0, "base_period"] = None  # the others become 25.0
+    for held in (pd.read_csv(path), pd.read_csv(path, dtype=str)):
+        assert client.new_observations(held, CPI, CPI_KEY, tidy=tidy).empty
+    assert len(client.new_observations(gap, CPI, CPI_KEY, tidy=tidy)) == (not tidy)
+    fake.revised = True
+    new = client.new_observations(pd.read_csv(path), CPI, CPI_KEY, tidy=tidy)
+    assert new["date"].astype(str).tolist() == ["2026-07-01", "2026-10-01"]
+
+
 def test_update_csv_lookback(client: ABS, fake: FakeAbs, tmp_path: Path) -> None:
     """This function checks that update_csv creates, then re-fetches a look-back window and upserts."""
     path = tmp_path / "cpi.csv"

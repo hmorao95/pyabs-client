@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org).
   between 0.2.0 and this version, never on PyPI). The cause is in wrapkit's
   `update_frame` (0.11.0 to 0.11.8), so `update_csv` takes its steps one by
   one, as in 0.2.0. No file has to be fetched again.
+- `new_observations` against a DataFrame made by `pandas.read_csv` no longer
+  returns every row as revised. pandas reads a code such as the CPI's base
+  period `25` as a number, which was not equal to the text the ABS sends. The
+  values returned were right, and `update_csv` was not affected.
 - An export of a key without observations writes a header (`key`,
   `time_period`, `date`, `obs_value`; tidy: `date`, `value`, `unit`). It wrote
   a single line break, on which `update_csv` stopped with "No columns to parse
