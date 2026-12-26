@@ -9,6 +9,34 @@ and this project adheres to [Semantic Versioning](https://semver.org).
 
 ### Fixed
 
+- `update_csv` no longer joins two reference years in one series. When the ABS
+  moves the reference year of a chain volume series (real GDP, with each
+  September quarter) or the base period of an index, every value changes under
+  the same key, but only the last two years were read again. The older rows
+  kept the old prices, with a false jump in between and no message (since
+  0.1.0). The file's whole range is now read again in a second request, with a
+  warning; with a `start` or `end` that would leave older rows behind,
+  `update_csv` raises `ValueError` and leaves the file as it is. The README
+  says how a change is noticed and what can be missed. **Files to fetch
+  again:** none is known today. The last change of GDP's reference year, of 2
+  December 2026, is older than this package. If you go on using 0.2.0 or
+  earlier, do it after each such change: run `update_csv` once with `start` at
+  the file's first date. You recognise a mixed file by a jump in the growth
+  rate about two years before the update, or, for an index in the long shape,
+  by two `base_period` codes under one key.
+- A series that is new to the file is stored with its whole history. When the
+  ABS added a region or an item under an open key, or you added a code to the
+  key, `update_csv` stored its last two years only, without a message (since
+  0.1.0). It is now read from the file's first date in a second request, once.
+  With a `start` of your own, one warning names the new series. **Files to
+  repair:** those kept with an open key, or whose key has grown. You recognise
+  them by a series whose first date is later than that of the others, about two
+  years before the update that added it. Run `update_csv` once with `start` at
+  the file's first date, or earlier.
+- The look-back of `update_csv` goes back by calendar years. When it crossed a
+  29 February it started on 2 January, one day after the first day of the
+  oldest annual, quarterly or monthly period. No file has to be fetched again
+  for this.
 - `update_csv(..., tidy=True)` can update the CPI and any other dataflow with a
   dimension `INDEX`, the README's own example. The first run worked, and the
   next one with a new or revised quarter stopped with a `KeyError` (only

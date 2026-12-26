@@ -1,6 +1,4 @@
-"""
-This module writes result files: whole or not at all, beside the file they replace.
-"""
+"""This module writes result files: whole or not at all, beside the file they replace."""
 
 from __future__ import annotations  # For postponed evaluation of annotations
 
