@@ -28,6 +28,12 @@ def _rights(path: Path) -> list[bytes]:
     return sorted(line.replace(path.name.encode(), b"").strip() for line in shown)
 
 
+def _csv(frame: pd.DataFrame, path: Path) -> Path:
+    """This function writes a CSV in place."""
+    frame.to_csv(path, index=False, lineterminator="\n")
+    return path
+
+
 @pytest.mark.skipif(os.name != "nt", reason="icacls is a Windows program")
 def test_new_file_has_the_rights_of_its_folder(tmp_path: Path) -> None:
     """This function checks that a file is as open to others as one written directly."""
@@ -58,6 +64,21 @@ def test_link_goes_on_pointing(tmp_path: Path) -> None:
     files._write_file(FRAME, link)
     assert link.is_symlink()
     assert real.read_bytes() == b"date,value\n2026-07-01,1.5\n"
+
+
+def test_a_device_is_written_and_not_replaced(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """This function checks a file that is no regular one, such as ``/dev/stdout``."""
+    assert files._write_file(FRAME, os.devnull) == Path(os.devnull)
+    path = tmp_path / "a.csv"
+    path.write_bytes(OLD)
+    monkeypatch.setattr(Path, "is_file", lambda self: False)  # stands in for a pipe
+    monkeypatch.setattr(Path, "replace", lambda self, target: 1 / 0)
+    monkeypatch.setattr(files, "write_frame", lambda frame, to, fmt: _csv(frame, to))
+    files._write_file(FRAME, path)
+    assert path.read_bytes() == b"date,value\n2026-07-01,1.5\n"
+    assert list(tmp_path.iterdir()) == [path]
 
 
 def test_failed_write_changes_nothing(

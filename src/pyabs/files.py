@@ -5,6 +5,7 @@ from __future__ import annotations  # For postponed evaluation of annotations
 import os  # For telling Windows from other systems
 import secrets  # For a folder name that is not in use
 import shutil  # For copying the file and its mode, and removing the folder
+import tempfile  # For the draft of what a device or a pipe gets
 from pathlib import Path  # For the file paths
 from typing import TYPE_CHECKING  # For imports needed only by the type checker
 
@@ -35,7 +36,7 @@ def _check_target(path: str | Path) -> Path:
     if not target.parent.is_dir():
         msg = f"Cannot save file into a non-existent directory: '{target.parent}'"
         raise OSError(msg)
-    if target.exists():
+    if target.is_file() or target.is_dir():  # not a device or a pipe
         with target.open("ab"):
             pass
     return target
@@ -52,7 +53,8 @@ def _write_file(
     target. On Windows wrapkit's ``write_frame`` leaves a file that only its
     owner can open; the copy made here takes the rights of the folder it is
     in, like any new file. An existing file keeps its mode, and a symbolic
-    link goes on pointing to the file that is replaced.
+    link goes on pointing to the file that is replaced. A device or a pipe,
+    such as ``/dev/stdout``, is written to and not replaced.
 
     Args:
         frame (pd.DataFrame): The data.
@@ -65,6 +67,11 @@ def _write_file(
     """
     path = Path(path)
     target = _check_target(path)
+    if path.exists() and not path.is_file():
+        with tempfile.TemporaryDirectory() as made:
+            draft = write_frame(frame, Path(made, f"data{path.suffix}"), fmt)
+            path.write_bytes(draft.read_bytes())
+        return path
     folder = target.with_name(f".pyabs-{secrets.token_hex(8)}")
     # Mode 0o700 would make the folder private on Windows.
     folder.mkdir(mode=0o777 if os.name == "nt" else 0o700)
