@@ -68,6 +68,21 @@ def test_update_csv_tidy_and_errors(client: ABS, tmp_path: Path) -> None:
     assert client.update_csv(path, CPI, "1.10001.10.99.Q", tidy=True).empty
 
 
+def test_update_csv_tidy_new_release(
+    client: ABS, fake: FakeAbs, tmp_path: Path
+) -> None:
+    """This function checks the README's update of the CPI, whose tidy shape has a column ``index``."""
+    path = tmp_path / "cpi.csv"
+    client.update_csv(path, "CPI", "1.10001.10.50+1.Q", tidy=True)
+    fake.revised = True
+    changed = client.update_csv(path, "CPI", "1.10001.10.50+1.Q", tidy=True)
+    assert changed["date"].astype(str).tolist() == ["2026-07-01", "2026-10-01"]
+    assert changed["index"].tolist() == ["10001", "10001"]
+    fresh = tmp_path / "fresh.csv"
+    client.update_csv(fresh, "CPI", "1.10001.10.50+1.Q", tidy=True)
+    assert path.read_bytes() == fresh.read_bytes()
+
+
 def test_lookback_start_without_dates(tmp_path: Path) -> None:
     """This function checks that a stored file without dates gives no start."""
     path = tmp_path / "x.csv"

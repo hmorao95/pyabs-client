@@ -1010,9 +1010,8 @@ class ABS(BaseClient):
         date): new rows are appended, changed values overwrite stale ones,
         and stored history is kept. An unchanged file is left untouched. An
         explicit ``start`` replaces the look-back. Use the same key and
-        filters on every run. The update is wrapkit's ``update_frame``: the
-        file is sorted by the key and has the same bytes on every run, and a
-        stored file with other columns raises
+        filters on every run. The file is sorted by the key and has the same
+        bytes on every run, and a stored file with other columns raises
         ``wrapkit.incremental.SchemaChangeError``.
 
         Each run is one data request. To save it when nothing changed, check

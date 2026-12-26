@@ -10,9 +10,15 @@ import numbers  # For accepting numpy integers as days
 from typing import TYPE_CHECKING, Any  # For type-only imports and loose options
 
 import pandas as pd  # For reading stored CSVs and their dates
-from wrapkit.incremental import update_frame  # For the shared CSV update
+from wrapkit.incremental import (
+    SchemaChangeError,  # For refusing a file with other columns
+    read_existing,  # For reading the stored CSV
+    select_new,  # For picking new and revised rows
+    upsert,  # For merging fresh rows over held ones
+)
 from wrapkit.log import package_logger  # For the package logger
 
+from pyabs.files import _write_file  # For writing the updated CSV
 from pyabs.frames import (
     _DATE,  # For the date column name
     _KEY,  # For the key column name
@@ -81,13 +87,16 @@ def _lookback_start(path: Path, days: int, *, tidy: bool) -> dt.date | None:
 
 def _apply_update(path: Path, fresh: pd.DataFrame, *, tidy: bool) -> pd.DataFrame:
     """
-    This function creates or upserts a CSV extract with wrapkit's ``update_frame``.
+    This function creates a CSV extract or merges fetched rows into it.
 
     Rows are keyed by the series key and date (in the tidy shape, the
     dimensions and date) and sorted by that key; a change in a compared
     column is a revision. The file is written with the same bytes on every
-    run, and a stored file with other columns raises
-    ``wrapkit.incremental.SchemaChangeError``.
+    run.
+
+    wrapkit's ``update_frame`` takes the same steps, but up to wrapkit 0.11.8
+    it fails on a column called ``index``, which the CPI has in the tidy
+    shape (its dimension ``INDEX``).
 
     Args:
         path (Path): The CSV to create or update.
@@ -97,21 +106,35 @@ def _apply_update(path: Path, fresh: pd.DataFrame, *, tidy: bool) -> pd.DataFram
     Returns:
         pd.DataFrame: The rows added or revised (all of ``fresh`` when the
         file was created).
+
+    Raises:
+        SchemaChangeError: If the stored rows have other columns.
     """
     keys, values = _key_value(fresh, tidy=tidy)
-    result = update_frame(
-        path, fresh, keys, value_cols=values, number_cols=_numeric(values)
-    )
-    if result.created:
-        _log.info("Created %s with %d rows", path, result.rows)
-    elif not result.written:
+    prior = read_existing(path, fresh, _numeric(values))
+    if set(prior.columns) != set(fresh.columns):
+        added = [c for c in fresh.columns if c not in prior.columns]
+        lost = [c for c in prior.columns if c not in fresh.columns]
+        msg = (
+            f"{path} has other columns than the fetched rows, which add {added} "
+            f"and lack {lost}. Use the same key, shape and labels as in the first "
+            "run, or write to another file."
+        )
+        raise SchemaChangeError(msg)
+    changes = select_new(fresh, prior, keys, values)
+    if changes.empty:
         _log.info("%s is already up to date", path)
+        return changes
+    merged = upsert(prior, fresh, keys)
+    _write_file(merged, path, "csv")
+    if prior.empty:
+        _log.info("Created %s with %d rows", path, len(merged))
     else:
         _log.info(
             "Upserted %d new/revised rows into %s (%d rows total)",
-            len(result.changes), path, result.rows,
+            len(changes), path, len(merged),
         )  # fmt: skip
-    return result.changes
+    return changes
 
 
 def _no_wide(kwargs: Mapping[str, Any]) -> None:

@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org).
 
 ### Fixed
 
+- `update_csv(..., tidy=True)` can update the CPI and any other dataflow with a
+  dimension `INDEX`, the README's own example. The first run worked, and the
+  next one with a new or revised quarter stopped with a `KeyError` (only
+  between 0.2.0 and this version, never on PyPI). The cause is in wrapkit's
+  `update_frame` (0.11.0 to 0.11.8), so `update_csv` takes its steps one by
+  one, as in 0.2.0. No file has to be fetched again.
 - Files written on Windows take the rights of their folder. `to_csv`,
   `to_excel`, `to_parquet`, `to_json`, `update_csv` and `--out` left a file
   that only its owner and administrators could open, which matters in a shared
@@ -19,20 +25,13 @@ and this project adheres to [Semantic Versioning](https://semver.org).
 
 ### Changed
 
-- `update_csv` now runs on wrapkit's shared update,
-  `wrapkit.incremental.update_frame`, instead of chaining its steps here. What
-  it adds, keeps and returns is unchanged, and so are the look-back window and
-  the CLI's status line, but:
-  - the first run's file is now sorted by the key (series key and date; in the
-    tidy shape the dimensions and date), as later runs already were;
-  - a stored file with other columns raises
-    `wrapkit.incremental.SchemaChangeError`: labels switched on or off used
-    to be merged into a mixed file. The look-back still checks the shape
-    first, so the long shape against the tidy one keeps its error naming the
-    missing `obs_value` or `value` column (with an explicit `start` it is now
-    the `SchemaChangeError`, also a `ValueError`).
-- Require wrapkit 0.11 (`wrapkit>=0.11,<0.12`). Nothing changes for users of this package: 0.11 adds a
-  shared update engine (`wrapkit.incremental.update_frame`) that a later release may use.
+- The first file that `update_csv` writes is sorted by the key (series key and
+  date; in the tidy shape the dimensions and date), as later runs already were.
+- `update_csv` refuses a stored file with other columns than the fetched rows,
+  with `wrapkit.incremental.SchemaChangeError`, also a `ValueError`. Labels
+  switched on or off used to be merged into a mixed file.
+- Require wrapkit 0.11 (`wrapkit>=0.11,<0.12`). Nothing changes for users of
+  this package.
 
 ## [0.2.0] - 2026-12-19
 
