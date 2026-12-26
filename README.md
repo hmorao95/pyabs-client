@@ -241,7 +241,7 @@ returns a `polars.DataFrame` in any shape.
   added to the key, are read from the file's first date in a second request,
   once. With a `start` of your own there is no second request, and one warning
   in the log names them. A new series that ended before the window is not
-  noticed.
+  noticed; a run with `start` at the file's first date adds it.
 - **A new reference year or base period** changes every value of a series, and
   the ABS keeps the key. Chain volumes (real GDP in `ANA_AGG`) move to a new
   reference year with each September quarter. `update_csv` then reads the
