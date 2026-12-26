@@ -85,7 +85,8 @@ def test_bound_with_two_readings(value: str) -> None:
 
 @pytest.mark.parametrize(
     "value",
-    ["31/02/2026", "2026/30/11", "01/11/26", "202611", "2026Q3", "1 Nov 2026", "",
+    ["31/02/2026", "2026/30/11", "01/11/26", "202611", "2026Q3", "2026W43",
+     "1 Nov 2026", "",
      pd.NaT, np.datetime64("NaT")],
 )  # fmt: skip
 def test_bound_that_is_no_date(value: Any) -> None:

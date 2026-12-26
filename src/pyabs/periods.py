@@ -141,6 +141,8 @@ def _days(text: str) -> set[dt.date]:
     elif m := _YEAR_LAST.match(text):
         orders = [(m[3], m[2], m[1]), (m[3], m[1], m[2])]
     else:
+        if "W" in text:  # 2024W23 would be read as the Monday of the week
+            return set()
         try:
             return {dt.datetime.fromisoformat(text).date()}
         except ValueError:
