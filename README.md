@@ -530,7 +530,7 @@ uv run sphinx-build -W --keep-going -b html docs docs/_build/html
 
 If you use this wrapper, please cite it (see `CITATION.cff` in the source distribution):
 
-> Morão, H. (2026). *pyabs-client* (v0.2.0) [Software].
+> Morão, H. (2026). *pyabs-client* (v0.3.0) [Software].
 > https://github.com/hmorao95/pyabs-client
 
 Please also credit the data as the ABS asks (below).
