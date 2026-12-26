@@ -11,7 +11,7 @@ from __future__ import annotations  # For postponed evaluation of annotations
 from pathlib import Path  # For the fixtures folder
 from typing import Any  # For the loose query parameters
 
-from pyabs import ABSError  # For the service error
+from pyabs import ABSError, parse_period  # For the service error and the bounds
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -23,6 +23,52 @@ DIMS = ["MEASURE", "INDEX", "TSEST", "REGION", "FREQ"]
 def load(name: str) -> str:
     """This function reads one fixture as text."""
     return (FIXTURES / name).read_text("utf-8")
+
+
+class FakeSeries:
+    """
+    This class is an ABS with made-up series that keeps to the key and the bounds.
+
+    ``series`` maps a key (measure, region, frequency) to its values by period
+    label. ``unit``, ``mult`` and ``base`` are the codes sent with every row;
+    without ``base`` the answer has no such column.
+    """
+
+    def __init__(self, series: dict[str, dict[str, float]]) -> None:
+        """This method sets up the fake."""
+        self.series = series
+        self.unit, self.mult, self.base = "AUD", "6", ""
+        self.asked: list[tuple[str, dict[str, str]]] = []
+
+    def request(self, path: str, params: Any = (), **_: Any) -> str:
+        """This method answers one data request as ``format=csvfile`` does."""
+        query, key = dict(params), path.rsplit("/", 1)[-1]
+        self.asked.append((key, query))
+        parts = [set(part.split("+")) - {""} for part in key.split(".")]
+        first, last = query.get("startPeriod"), query.get("endPeriod")
+        head = (
+            "DATAFLOW,MEASURE,REGION,FREQ,TIME_PERIOD,OBS_VALUE,UNIT_MEASURE,UNIT_MULT"
+        )
+        lines = [f"{head},BASE_PERIOD" if self.base else head]
+        for name, values in self.series.items():
+            codes = name.split(".")
+            if any(p and c not in p for p, c in zip(parts, codes, strict=True)):
+                continue
+            rows = [
+                [
+                    f"ABS:X(1.0.0),{','.join(codes)}",
+                    label,
+                    str(value),
+                    self.unit,
+                    self.mult,
+                ]
+                for label, value in values.items()
+                if (first is None or parse_period(label) >= parse_period(first))
+                and (last is None or parse_period(label) <= parse_period(last))
+            ]
+            rows = rows[-int(query.get("lastNObservations", 0)) :]
+            lines += [",".join([*r, self.base] if self.base else r) for r in rows]
+        return "\n".join(lines) + "\n" if len(lines) > 1 else ""
 
 
 class FakeAbs:

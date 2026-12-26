@@ -36,7 +36,8 @@ service's habits for you:
   string works too.
 - Returns data as a **typed long frame**, one row per series and observation,
   with each code's label and every attribute. Period labels (`2024`,
-  `2024-Q3`, `2024-07`, `2024-07-01`) become dates at the period start.
+  `2024-Q3`, `2024-07`, `2024-07-01`) become dates at the period start
+  (for financial years see [below](#period-labels-and-dates)).
 - Also offers a **wide frame** (one column per series) and the **tidy long
   shape** shared by these wrappers (`date`, the key's dimensions, `value`,
   `unit`), plus polars output.
@@ -142,7 +143,8 @@ code lists, with a hint when only the case differs.
 
 ### Period labels and dates
 
-`date` is the first day of the period. `time_period` keeps the ABS's label.
+`date` is the first day of the period that the label names in the calendar.
+`time_period` keeps the ABS's label.
 
 | Frequency | Label | `date` |
 |---|---|---|
@@ -153,9 +155,27 @@ code lists, with a hint when only the case differs.
 | weekly | `2026-W43` | 2026-10-19 (the ISO week's Monday) |
 | daily | `2026-11-03` | 2026-11-03 |
 
+**Financial years.** Some dataflows, often with `_FY` in their id, hold years
+from July to June under a plain year, and `date` is then 1 January of that
+label, not the first day of the year. The ABS names these years in two ways:
+
+| Dataflow | Label | Year | Begins | `date` |
+|---|---|---|---|---|
+| `ABS_NOM_VISA_FY` (overseas migration by visa) | `2023` | 2022-23 | 1 July 2022 | 2023-01-01 |
+| `TRADE_SERV_CNTRY_FY` (trade in services by country) | `2024` | 2024-25 | 1 July 2024 | 2024-01-01 |
+
+So the date is half a year late in the first and half a year early in the
+second, and the two must not be joined on `date`. Look up at the ABS which year
+a label means before you join such data with others. The long shape keeps the
+label and every attribute the ABS sends; the tidy and wide shapes have the date
+only.
+
 `start` and `end` take the same labels (or a `datetime.date`); both are
 inclusive, and a coarser label covers its whole period: `end="2025"` includes
 2025-Q4 and 2025-12. `parse_period(label)` does the conversion on its own.
+Other dates are taken if they can be read in one way (`20261103`,
+`2026-11-03T00:00`, `30/11/2026`); `01/11/2026` is refused, since it can be 1
+November or 11 January.
 
 ### Units
 
@@ -209,21 +229,69 @@ returns a `polars.DataFrame` in any shape.
 
 `update_csv(path, flow, key, ...)` keeps a CSV of the long or tidy shape.
 
-- The first run writes the full extract (from `start`, if given).
+- The first run writes the full extract (from `start`, if given). A file
+  without rows counts as no file.
 - Later runs re-fetch a look-back window. It starts `lookback_days` (730 by
-  default) before the earliest of the series' last stored dates, so a series
-  that lags the others is re-read too. Seasonally adjusted series are revised
-  at every release. Pass `start` to choose the window yourself, or a larger
-  `lookback_days` for older revisions.
+  default, two calendar years) before the earliest of the series' last stored
+  dates, so a series that lags the others is re-read too; in a file with
+  projections it starts that long before today. Seasonally adjusted series are
+  revised at every release. Pass `start` to choose the window yourself, or a
+  larger `lookback_days` for older revisions.
+- **Series new to the file**, which the ABS added under an open key or you
+  added to the key, are read from the file's first date in a second request,
+  once. With a `start` of your own there is no second request, and one warning
+  in the log names them. A new series that ended before the window is not
+  noticed; a run with `start` at the file's first date adds it.
+- **A new reference year or base period** changes every value of a series, and
+  the ABS keeps the key. Chain volumes (real GDP in `ANA_AGG`) move to a new
+  reference year with each September quarter. `update_csv` then reads the
+  file's whole range again in a second request and says so in a warning. See
+  below for how it notices, and what it misses.
 - Rows are upserted on the series key and date (in the tidy shape, the
   dimensions and date). A file with nothing to change is left untouched.
-- The update is wrapkit's `update_frame`: the file is sorted by the key and
-  has the same bytes on every run. Use the same shape and `labels` setting on
-  every run: a stored file with other columns raises
-  `wrapkit.incremental.SchemaChangeError` instead of mixing rows.
+- The file is sorted by the key and has the same bytes on every run. Use the
+  same shape and `labels` setting on every run: a stored file with other
+  columns raises `wrapkit.incremental.SchemaChangeError` instead of mixing
+  rows.
 
-Each run is one data request. To save it, check `last_updated()` first and
-run the update only when the dataflow changed since your last run:
+How a new reference period is noticed. The CPI and other indexes carry a
+`base_period` code, which the long shape keeps; there, and for `unit_measure`
+and `unit_mult` (`unit` in the tidy shape), a code that a series did not have
+before is enough. `ANA_AGG` has no such column, and the tidy shape leaves
+`base_period` out, so there the values that were read again are compared with
+the stored ones:
+
+- **They moved by one factor:** three or more agree with it to a tenth of the
+  change, or seven or more to half of the change, if that is at least one per
+  cent (the ABS often revises the last years in the same release). The file's
+  whole range is read again.
+- **They only moved in the same direction** (three or more, or fewer by at
+  least one per cent). That is a new reference period with large revisions, or
+  revisions alone. The series is read again from the file's first date, which
+  is right in both cases.
+
+These changes are missed, without a message:
+
+- one of up to 0.1 per cent, or of less than one per cent when only one or two
+  dates are read again (a small `lookback_days`);
+- one in a release that revised any of these values in the other direction by
+  at least as much, or changed its sign;
+- one that the values read again do not show, because they are all zero or
+  because rounding hides it in half of them or more. That can happen to a
+  change of less than about four units of the last digit.
+
+If you know of a new reference year, run once with `start` at the file's first
+date.
+
+With a `start` or `end` of your own that would leave stored rows in the old
+reference period, `update_csv` raises `ValueError` and leaves the file as it
+is; the message gives the run that repairs it. If the values only moved in the
+same direction, the rows are stored and a warning names the series and that
+run.
+
+Each run is one data request, or two in the cases above. To save it, check
+`last_updated()` first and run the update only when the dataflow changed since
+your last run:
 
 ```python
 last_run = pd.Timestamp("2026-11-01", tz="UTC")  # kept by your script
@@ -233,7 +301,11 @@ if abs_.last_updated("CPI") > last_run:
 
 It returns only the new or revised rows. Use the same key and filters on
 every run. `new_observations(existing, flow, key, ...)` returns that delta
-for a DataFrame or CSV path without writing anything.
+for a DataFrame or CSV path without writing anything. It sends one request;
+with a `start`, warnings name series that are new, or that are or may be in
+another reference period, whose earlier rows it does not fetch. Pass the path
+if you can: in a DataFrame made by `pandas.read_csv`, a code such as `01` has
+become the number 1, and its rows count as new or revised.
 
 ## Request limits
 
@@ -287,7 +359,8 @@ skip unchanged dataflows and `update_csv()` to keep your own copy current.
 ## Errors
 
 - A key that matches nothing (HTTP 404 `NoRecordsFound`) returns an empty
-  frame.
+  frame with the columns that every answer has, and an export writes only the
+  header.
 - A key with the wrong number of dimensions comes back as HTTP 403 with
   "Not enough key values in query"; it is not a ban. An unknown dataflow is a
   404. Both raise `pyabs.ABSError` with the service's one-line reason.
@@ -315,9 +388,10 @@ uv run pyabs-client data CPI 1.10001.10.50.Q --last-n 1 --no-labels
 uv run pyabs-client update-csv cpi.csv CPI 1.10001.10.50+1.Q --start 2000-Q1 --tidy
 ```
 
-`--dims` takes `DIMENSION=CODE` pairs separated by `;`. Printed long frames
-show the key, period, value, status, unit and multiplier; `--out` writes
-every column and picks the format from the suffix (`.csv`, `.xlsx`,
+`--dims` takes `DIMENSION=CODE` pairs separated by `;`; several codes of one
+dimension are joined by `+`, and a dimension named twice is refused. Printed
+long frames show the key, period, value, status, unit and multiplier; `--out`
+writes every column and picks the format from the suffix (`.csv`, `.xlsx`,
 `.parquet`, `.json`). A failed command prints a one-line `Error: ...` and
 exits with code 1.
 
@@ -366,6 +440,8 @@ src/pyabs/
   client.py            The client for the Australian Bureau of Statistics (ABS)
                        Data API.
   exceptions.py        Exceptions raised by `pyabs`.
+  files.py             Result files, written whole or not at all, beside the file
+                       they replace.
   frames.py            DataFrame helpers: reading the CSV answers, typing, the
                        tidy and wide shapes.
   incremental.py       Incremental updates: the look-back window and the upsert
@@ -385,6 +461,8 @@ tests/
                        logging.
   test_client.py       Tests for `pyabs.client`: dataflows, structure,
                        availability, data, HTTP.
+  test_files.py        Tests for `pyabs.files`: the rights, mode and link of the
+                       file written, and refused files.
   test_frames.py       Tests for `pyabs.frames`: the CSV columns, units, wide,
                        tidy and polars shapes.
   test_incremental.py  Tests for `pyabs.incremental`: `update_csv` and
@@ -400,6 +478,8 @@ tests/
                        bounds.
   test_structure.py    Tests for `pyabs.structure`: parsing structure messages
                        and constraints.
+  test_update_history.py  Tests for the second request of `update_csv`: series
+                       that are new or in another reference period.
   fixtures/            Recorded or synthetic answers; NOTICE.md gives their
                        source.
 docs/                  Sphinx site.

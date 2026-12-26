@@ -29,6 +29,24 @@ def test_new_observations(client: ABS, fake: FakeAbs, tmp_path: Path) -> None:
         client.new_observations(prior, CPI, CPI_KEY, tidy=True)
 
 
+@pytest.mark.parametrize("tidy", [False, True])
+def test_new_observations_against_a_frame_read_back(
+    client: ABS, fake: FakeAbs, tmp_path: Path, *, tidy: bool
+) -> None:
+    """This function checks that a CSV read with pandas shows no revisions of its own."""
+    path = client.to_csv(tmp_path / "cpi.csv", CPI, CPI_KEY, tidy=tidy)
+    gap = pd.read_csv(path)
+    if not tidy:
+        assert gap["base_period"].tolist() == [25] * 10
+        gap.loc[0, "base_period"] = None  # the others become 25.0
+    for held in (pd.read_csv(path), pd.read_csv(path, dtype=str)):
+        assert client.new_observations(held, CPI, CPI_KEY, tidy=tidy).empty
+    assert len(client.new_observations(gap, CPI, CPI_KEY, tidy=tidy)) == (not tidy)
+    fake.revised = True
+    new = client.new_observations(pd.read_csv(path), CPI, CPI_KEY, tidy=tidy)
+    assert new["date"].astype(str).tolist() == ["2026-07-01", "2026-10-01"]
+
+
 def test_update_csv_lookback(client: ABS, fake: FakeAbs, tmp_path: Path) -> None:
     """This function checks that update_csv creates, then re-fetches a look-back window and upserts."""
     path = tmp_path / "cpi.csv"
@@ -68,11 +86,50 @@ def test_update_csv_tidy_and_errors(client: ABS, tmp_path: Path) -> None:
     assert client.update_csv(path, CPI, "1.10001.10.99.Q", tidy=True).empty
 
 
-def test_lookback_start_without_dates(tmp_path: Path) -> None:
+def test_update_csv_tidy_new_release(
+    client: ABS, fake: FakeAbs, tmp_path: Path
+) -> None:
+    """This function checks the README's update of the CPI, whose tidy shape has a column ``index``."""
+    path = tmp_path / "cpi.csv"
+    client.update_csv(path, "CPI", "1.10001.10.50+1.Q", tidy=True)
+    fake.revised = True
+    changed = client.update_csv(path, "CPI", "1.10001.10.50+1.Q", tidy=True)
+    assert changed["date"].astype(str).tolist() == ["2026-07-01", "2026-10-01"]
+    assert changed["index"].tolist() == ["10001", "10001"]
+    fresh = tmp_path / "fresh.csv"
+    client.update_csv(fresh, "CPI", "1.10001.10.50+1.Q", tidy=True)
+    assert path.read_bytes() == fresh.read_bytes()
+
+
+@pytest.mark.parametrize("tidy", [False, True])
+@pytest.mark.parametrize("content", ["", "\n", "date,value,unit\n", "key,region\n"])
+def test_a_file_without_rows_counts_as_no_file(
+    client: ABS, tmp_path: Path, content: str, *, tidy: bool
+) -> None:
+    """This function checks the first run over an export of a key without observations."""
+    path = tmp_path / "cpi.csv"
+    path.write_text(content, "utf-8")
+    assert len(client.new_observations(path, CPI, CPI_KEY, tidy=tidy)) == 10
+    assert len(client.update_csv(path, CPI, CPI_KEY, tidy=tidy)) == 10
+    fresh = tmp_path / "fresh.csv"
+    client.update_csv(fresh, CPI, CPI_KEY, tidy=tidy)
+    assert path.read_bytes() == fresh.read_bytes()
+
+
+def test_lookback_start_without_dates() -> None:
     """This function checks that a stored file without dates gives no start."""
-    path = tmp_path / "x.csv"
-    path.write_text("date,region,value,unit\n,50,1,IN\n", "utf-8")
-    assert incremental._lookback_start(path, 10, tidy=True) is None
+    stored = pd.DataFrame({"date": [None], "region": ["50"], "value": [1.0]})
+    assert incremental._lookback_start(stored, 10, tidy=True) is None
+
+
+def test_lookback_of_projections_counts_from_today() -> None:
+    """This function checks that a file with years to come is read again from two years ago."""
+    stored = pd.DataFrame(
+        {"date": ["2022-01-01", "2171-01-01"], "region": "50", "value": 1.0}
+    )
+    start = incremental._lookback_start(stored, 730, tidy=True)
+    assert start is not None
+    assert start.year == pd.Timestamp.now().year - 2
 
 
 def test_update_csv_refuses_other_columns(client: ABS, tmp_path: Path) -> None:

@@ -26,6 +26,9 @@ Layout:
     constants (`BASE_URL`, `ABS_LIMIT`).
   - `exceptions.py`: `ABSError`, `QueryTooLargeError`, `BlockedError`, and
     wrapkit's `RateLimitError`, re-exported.
+  - `files.py`: writing a result file whole, beside the one it replaces
+    (wrapkit's `write_frame` makes the file; see the docstring for why it is
+    copied).
   - `models.py`: `Availability` and the parsed structure records.
   - `periods.py`: `parse_period`, period starts, lengths and bounds.
   - `keys.py`: `KeySpec`, `build_key`, `MAX_KEY_LENGTH`, dataflow references
@@ -34,7 +37,8 @@ Layout:
   - `frames.py`: reading the CSV answers, typing, the wide and tidy shapes.
   - `incremental.py`: the helpers behind `update_csv` / `new_observations`.
 - `tests/`: network-mocked pytest suite, one `test_<module>.py` per module,
-  plus `test_live.py` (one test marked `live`). `fakes.py` holds the fake
+  plus `test_update_history.py` (the second request of `update_csv`) and
+  `test_live.py` (one test marked `live`). `fakes.py` holds the fake
   ABS service and HTTP stubs; `conftest.py` the shared fixtures.
   `tests/fixtures/` holds small ABS answers, trimmed, and two adapted files
   (see its `NOTICE.md`; ABS material is CC BY 4.0).

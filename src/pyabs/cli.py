@@ -8,6 +8,7 @@ command, :func:`main` and the console-script entry point :func:`cli`.
 
 from __future__ import annotations  # For postponed evaluation of annotations
 
+from pathlib import Path  # For the output paths
 from typing import TYPE_CHECKING  # For imports needed only by the type checker
 
 import requests  # For the network errors the CLI reports
@@ -17,10 +18,10 @@ from wrapkit.cli import (
     run,  # For running a Fire command with error handling
     set_parse_fns,  # For keeping raw arguments as text
 )
-from wrapkit.io import write_frame  # For writing frames to files
 from wrapkit.log import configure_logging, package_logger  # For the CLI's logging
 
 from pyabs.client import ABS  # For the client the CLI wraps
+from pyabs.files import _check_target, _write_file  # For writing result files
 from pyabs.frames import _main_columns  # For the columns the CLI prints
 from pyabs.incremental import _LOOKBACK_DAYS  # For the default look-back
 
@@ -70,11 +71,12 @@ def _dims(value: str | None) -> dict[str, str] | None:
         dict[str, str] | None: Dimension id to its key part, or ``None``.
 
     Raises:
-        ValueError: If a pair has no ``=``.
+        ValueError: If a pair has no ``=``, or a dimension is named twice.
     """
     if value is None:
         return None
     pairs: dict[str, str] = {}
+    given: dict[str, str] = {}
     for part in str(value).split(";"):
         if not part.strip():
             continue
@@ -82,7 +84,14 @@ def _dims(value: str | None) -> dict[str, str] | None:
         if not sep:
             msg = f"--dims takes DIMENSION=CODE pairs separated by ';', got {part!r}."
             raise ValueError(msg)
-        pairs[name.strip()] = codes.strip()
+        name, codes = name.strip(), codes.strip()
+        if name.upper() in given:
+            msg = (
+                f"--dims names {name.upper()} twice; join several codes with '+': "
+                f"{name.upper()}={given[name.upper()]}+{codes}."
+            )
+            raise ValueError(msg)
+        pairs[name] = given[name.upper()] = codes
     return pairs
 
 
@@ -157,20 +166,37 @@ class _Cli:
         self._abs = ABS()
 
     @staticmethod
-    def _show(frame: pd.DataFrame, out: str | None, *, long: bool = False) -> str:
+    def _out(out: str | None) -> Path | None:
+        """
+        This method reads ``--out``, and refuses a file that cannot be written before the request.
+
+        Args:
+            out (str | None): The option as typed.
+
+        Returns:
+            Path | None: The file to write, or ``None`` to print.
+        """
+        if not out:
+            return None
+        path = Path(resolve_out(out))
+        _check_target(path)
+        return path
+
+    @staticmethod
+    def _show(frame: pd.DataFrame, out: Path | None, *, long: bool = False) -> str:
         """
         This method renders a frame as text, or writes it to ``out``.
 
         Args:
             frame (pd.DataFrame): The result.
-            out (str | None): Destination; the suffix picks the format.
+            out (Path | None): Destination; the suffix picks the format.
             long (bool): A long frame: print only its main columns.
 
         Returns:
             str: The table, or a status line naming the file written.
         """
         if out:
-            written = write_frame(frame, resolve_out(out))
+            written = _write_file(frame, out)
             _log.info("Wrote %d rows to %s", len(frame), written)
             return f"Wrote {len(frame):,} rows -> {written}"
         if frame.empty:
@@ -190,7 +216,8 @@ class _Cli:
         Returns:
             str: The listing, or a status line when ``out`` is used.
         """
-        return self._show(self._abs.dataflows(search), out)
+        target = self._out(out)
+        return self._show(self._abs.dataflows(search), target)
 
     def dimensions(self, flow: str) -> str:
         """
@@ -227,8 +254,9 @@ class _Cli:
         Returns:
             str: The listing, or a status line when ``out`` is used.
         """
+        target = self._out(out)
         frame = self._abs.codes(flow, dimension, search, with_data=not all_codes)
-        return self._show(frame, out)
+        return self._show(frame, target)
 
     def build_key(self, flow: str, dims: str | None = None) -> str:
         """
@@ -309,12 +337,13 @@ class _Cli:
             str: The rendered table (main columns of the long shape), or a
             status line when ``out`` is used.
         """
+        target = self._out(out)
         frame = self._abs.data(
             flow, _dims(dims) if dims else key, as_text(start), as_text(end),
             first_n=first_n, last_n=last_n, labels=not no_labels, wide=wide,
             tidy=tidy,
         )  # fmt: skip
-        return self._show(frame, out, long=not (tidy or wide))
+        return self._show(frame, target, long=not (tidy or wide))
 
     def update_csv(
         self,
@@ -340,7 +369,8 @@ class _Cli:
             end (str | None): Inclusive last period.
             dims (str | None): ``DIMENSION=CODE`` pairs separated by ``;``.
             lookback_days (int): Days re-fetched before the earliest of the
-                series' last stored dates.
+                series' last stored dates; every 365 days are one calendar
+                year.
             tidy (bool): Keep the CSV in the tidy long shape.
             no_labels (bool): Leave the label columns out of a long CSV.
 

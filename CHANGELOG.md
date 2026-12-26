@@ -7,22 +7,94 @@ and this project adheres to [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
 
+### Fixed
+
+- `update_csv` no longer joins two reference years in one series. When the ABS
+  moves the reference year of a chain volume series (real GDP, with each
+  September quarter) or the base period of an index, every value changes under
+  the same key, but only the last two years were read again. The older rows
+  kept the old prices, with a false jump in between and no message (since
+  0.1.0). The file's whole range is now read again in a second request, with a
+  warning; with a `start` or `end` that would leave older rows behind,
+  `update_csv` raises `ValueError` and leaves the file as it is. A series whose
+  values all moved in the same direction is read again as well, since large
+  revisions can hide the change. The README says how a change is noticed and
+  what is missed. **Files to fetch again:** none is known today. The last
+  change of GDP's reference year, of 2 December 2026, is older than this
+  package. If you go on using 0.2.0 or earlier, do it after each such change:
+  run `update_csv` once with `start` at the file's first date. You recognise a
+  mixed file by a jump in the growth rate about two years before the update,
+  or, for an index in the long shape, by two `base_period` codes under one key.
+- A series that is new to the file is stored with its whole history. When the
+  ABS added a region or an item under an open key, or you added a code to the
+  key, `update_csv` stored its last two years only, without a message (since
+  0.1.0). It is now read from the file's first date in a second request, once.
+  With a `start` of your own, one warning names the new series. **Files to
+  repair:** those kept with an open key, or whose key has grown. You recognise
+  them by a series whose first date is later than that of the others, about two
+  years before the update that added it. Run `update_csv` once with `start` at
+  the file's first date, or earlier.
+- The look-back of `update_csv` goes back by calendar years. When it crossed a
+  29 February it started on 2 January, one day after the first day of the
+  oldest annual, quarterly or monthly period. No file has to be fetched again
+  for this.
+- The look-back of a file with projections counts from today. It counted from
+  the last projected year, so that only the last years of the projection were
+  read again (since 0.1.0). **Files to fetch again:** those with dates in the
+  future. Run `update_csv` once with `start` at the file's first date.
+- `update_csv(..., tidy=True)` can update the CPI and any other dataflow with a
+  dimension `INDEX`, the README's own example. The first run worked, and the
+  next one with a new or revised quarter stopped with a `KeyError` (only
+  between 0.2.0 and this version, never on PyPI). The cause is in wrapkit's
+  `update_frame` (0.11.0 to 0.11.8), so `update_csv` takes its steps one by
+  one, as in 0.2.0. No file has to be fetched again.
+- `--dims "REGION=50;REGION=1"` is refused, with the form to use
+  (`REGION=50+1`). The last code replaced the first without a message (since
+  0.1.0). A mapping that names one dimension in two spellings (`region` and
+  `REGION`) is refused too. **Files to fetch again:** those made with a
+  repeated name. You recognise them by the first of its codes missing from the
+  dimension's column. A file kept with `update-csv` is completed by one run
+  with the right `--dims`.
+- `new_observations` against a DataFrame made by `pandas.read_csv` no longer
+  returns every row as revised. pandas reads a code such as the CPI's base
+  period `25` as a number, which was not equal to the text the ABS sends. The
+  values returned were right, and `update_csv` was not affected.
+- An export of a key without observations writes a header (`key`,
+  `time_period`, `date`, `obs_value`; tidy: `date`, `value`, `unit`). It wrote
+  a single line break, on which `update_csv` stopped with "No columns to parse
+  from file"; a tidy one stopped with an error about its columns.
+  `update_csv` and `new_observations` now take any file without rows, also one
+  left by an older version, as a first run. `data` returns the same columns
+  when nothing matches; it returned a frame without columns.
+- The README and the docstrings said that `date` is the first day of the
+  period. That is not so for years from July to June, which get 1 January of
+  their label: half a year late in `ABS_NOM_VISA_FY` (`2023` is 2022-23) and
+  half a year early in `TRADE_SERV_CNTRY_FY` (`2024` is 2024-25). The dates
+  stay as they were; the texts now say what they mean. No file has to be
+  fetched again, but check any join on `date` with such data.
+- Files written on Windows take the rights of their folder. `to_csv`,
+  `to_excel`, `to_parquet`, `to_json`, `update_csv` and `--out` left a file
+  that only its owner and administrators could open, which matters in a shared
+  folder (since 0.2.0). To repair such a file, write it again. An existing file
+  now keeps its mode (Linux, macOS), a symbolic link goes on pointing to the
+  file that is replaced, and a file that is read-only or open in another
+  program is refused before the request. A device or a pipe such as
+  `/dev/stdout` is written to; it stopped with an error, or was replaced by a
+  file if you were allowed to.
+
 ### Changed
 
-- `update_csv` now runs on wrapkit's shared update,
-  `wrapkit.incremental.update_frame`, instead of chaining its steps here. What
-  it adds, keeps and returns is unchanged, and so are the look-back window and
-  the CLI's status line, but:
-  - the first run's file is now sorted by the key (series key and date; in the
-    tidy shape the dimensions and date), as later runs already were;
-  - a stored file with other columns raises
-    `wrapkit.incremental.SchemaChangeError`: labels switched on or off used
-    to be merged into a mixed file. The look-back still checks the shape
-    first, so the long shape against the tidy one keeps its error naming the
-    missing `obs_value` or `value` column (with an explicit `start` it is now
-    the `SchemaChangeError`, also a `ValueError`).
-- Require wrapkit 0.11 (`wrapkit>=0.11,<0.12`). Nothing changes for users of this package: 0.11 adds a
-  shared update engine (`wrapkit.incremental.update_frame`) that a later release may use.
+- `start` and `end` also take dates that can be read in one way (`20261103`,
+  `2026-11-03T00:00:00Z`, `2026/11/03`, `30/11/2026`, a numpy date). The
+  message for a date with two readings (`01/11/2026`), which was refused
+  before too, gives both. `pandas.NaT` is refused; it was sent to the ABS.
+- The first file that `update_csv` writes is sorted by the key (series key and
+  date; in the tidy shape the dimensions and date), as later runs already were.
+- `update_csv` refuses a stored file with other columns than the fetched rows,
+  with `wrapkit.incremental.SchemaChangeError`, also a `ValueError`. Labels
+  switched on or off used to be merged into a mixed file.
+- Require wrapkit 0.11 (`wrapkit>=0.11,<0.12`). Nothing changes for users of
+  this package.
 
 ## [0.2.0] - 2026-12-19
 

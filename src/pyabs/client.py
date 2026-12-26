@@ -68,11 +68,7 @@ import pandas as pd  # For the result frames
 from wrapkit.client import BaseClient  # For the shared client base
 from wrapkit.frames import as_polars as _to_polars  # For the polars conversion
 from wrapkit.http import RateLimit, RetryPolicy  # For the request limit and retry rules
-from wrapkit.incremental import (
-    read_existing,  # For reading what is already held
-    select_new,  # For picking new and revised rows
-)
-from wrapkit.io import write_frame  # For writing frames to files
+from wrapkit.incremental import select_new  # For picking new and revised rows
 from wrapkit.log import package_logger  # For the package logger
 
 from pyabs.exceptions import (
@@ -80,15 +76,24 @@ from pyabs.exceptions import (
     BlockedError,  # For the gateway-block error
     QueryTooLargeError,  # For the too-large-query error
 )
+from pyabs.files import _check_target, _write_file  # For writing result files
 from pyabs.frames import _to_tidy, _to_wide, _typed  # For the wide and tidy shapes
 from pyabs.incremental import (
     _LOOKBACK_DAYS,  # For the default look-back
+    _added,  # For the series new to an extract
     _apply_update,  # For merging fetched rows into the CSV
-    _checked,  # For checking a stored extract's shape
+    _check_columns,  # For refusing a file with other columns
+    _converted,  # For the series in another unit or reference period
+    _dates,  # For the first stored date
     _key_value,  # For the key and compared columns
+    _left_behind,  # For stored rows that would stay in the old unit
     _lookback_start,  # For the look-back start
+    _names,  # For naming series in a message
     _no_wide,  # For refusing the wide shape
-    _numeric,  # For the numeric value columns
+    _series,  # For the series of each row
+    _series_key,  # For asking for some series only
+    _stored_rows,  # For reading a stored extract
+    _with_rows,  # For adding the longer history of some series
 )
 from pyabs.keys import (
     _AGENCY,  # For the default agency
@@ -763,12 +768,21 @@ class ABS(BaseClient):
         (``unit_measure``, ``obs_status``, ``base_period``, ...), all as text
         under the ABS's ids in lower case. Rows are sorted by key, then date.
 
+        A plain year is dated 1 January, also in the dataflows whose years
+        run from July to June. There the date is half a year late when the
+        ABS names the year by its end (``ABS_NOM_VISA_FY``: ``2023`` is
+        2022-23) and half a year early when it names it by its start
+        (``TRADE_SERV_CNTRY_FY``: ``2024`` is 2024-25). Only the long frame
+        keeps the label.
+
         ``wide=True`` pivots to ``date`` plus one column per series key;
         ``tidy=True`` returns the long shape shared with the other wrappers:
         ``date``, the key's dimensions, ``value`` and ``unit``
         (``UNIT_MEASURE`` with ``UNIT_MULT`` folded in: ``AUD millions``).
 
-        A query that matches nothing returns an empty frame. Both period
+        A query that matches nothing returns an empty frame with the columns
+        that every answer has (``key``, ``time_period``, ``date`` and
+        ``obs_value``; tidy: ``date``, ``value`` and ``unit``). Both period
         bounds are inclusive; a coarser label covers its whole period
         (``end="2024"`` includes 2024-Q4 and 2024-12).
 
@@ -786,7 +800,9 @@ class ABS(BaseClient):
                 characters), a mapping of dimension values (``{"measure":
                 "1", "region": ["50", "1"]}``, checked against the code lists)
                 or ``None`` for every series of the dataflow.
-            start (str | dt.date | None): Inclusive first period.
+            start (str | dt.date | None): Inclusive first period: a label
+                (``2024``, ``2024-Q2``, ``2024-06``) or a date. A date in
+                figures with two readings (``01/11/2026``) is refused.
             end (str | dt.date | None): Inclusive last period.
             first_n (int | None): At most this many observations per series,
                 counting from the first.
@@ -851,6 +867,9 @@ class ABS(BaseClient):
         """
         This method fetches with :meth:`data` and writes the result.
 
+        A file that cannot be written (read-only, open in another program, in
+        a folder that does not exist) is refused before the request.
+
         Args:
             path (str | Path): Destination.
             fmt (FrameFormat): Output format.
@@ -861,8 +880,9 @@ class ABS(BaseClient):
         Returns:
             Path: The path written.
         """
+        _check_target(path)
         frame = self._fetch(flow, key, kwargs)
-        written = write_frame(frame, path, fmt)
+        written = _write_file(frame, path, fmt)
         _log.info("Wrote %d rows to %s", len(frame), written)
         return written
 
@@ -953,11 +973,15 @@ class ABS(BaseClient):
         :meth:`data` and returns the rows whose key (series key and date; in
         the tidy shape the dimensions and date) is not in ``existing``, plus,
         with ``include_revisions``, rows whose values have since changed. Pass
-        ``start`` to limit the fetch.
+        ``start`` to limit the fetch. A warning in the log then names the
+        series that are new to ``existing``, or that the ABS moved, or may
+        have moved, to another unit or reference period: their earlier rows
+        are not fetched.
 
         Args:
             existing (pd.DataFrame | str | Path): The prior extract (long or
-                tidy), or a path to its CSV (a missing file counts as empty).
+                tidy), or a path to its CSV (a missing file, or one without
+                rows, counts as empty).
             flow (str): The dataflow.
             key (KeySpec): The key.
             include_revisions (bool): Also return revised rows.
@@ -969,18 +993,18 @@ class ABS(BaseClient):
         """
         tidy = bool(kwargs.get("tidy"))
         _no_wide(kwargs)
+        prior = _stored_rows(existing, tidy=tidy)
         fresh = self._fetch(flow, key, kwargs)
         if fresh.empty:
             return fresh
+        if set(prior.columns) == set(fresh.columns):
+            first, start = _dates(prior).min(), _first_day(kwargs)
+            if start is not None and start > first:
+                added = _added(prior, fresh, tidy=tidy)
+                converted, unclear = _converted(prior, fresh, tidy=tidy)
+                _warn_cut_short("the existing extract", [*added, *converted], first)
+                _warn_unclear("the existing extract", unclear, first)
         keys, values = _key_value(fresh, tidy=tidy)
-        prior = read_existing(existing, fresh, _numeric(values))
-        if len(prior.columns):  # an empty DataFrame() means nothing stored yet
-            source = (
-                "The existing extract"
-                if isinstance(existing, pd.DataFrame)
-                else existing
-            )
-            _checked(prior, source, tidy=tidy)
         new = select_new(
             fresh, prior, keys, values, include_revisions=include_revisions
         )
@@ -999,27 +1023,42 @@ class ABS(BaseClient):
         """
         This method incrementally updates a CSV with new and revised observations.
 
-        On the first run the full extract is written. Later runs re-fetch a
-        look-back window: from ``lookback_days`` (730 by default) before the
-        earliest of the series' last stored dates. The rows are upserted on
-        the key (series key and date; in the tidy shape the dimensions and
-        date): new rows are appended, changed values overwrite stale ones,
-        and stored history is kept. An unchanged file is left untouched. An
-        explicit ``start`` replaces the look-back. Use the same key and
-        filters on every run. The update is wrapkit's ``update_frame``: the
-        file is sorted by the key and has the same bytes on every run, and a
-        stored file with other columns raises
-        ``wrapkit.incremental.SchemaChangeError``.
+        On the first run (no file yet, or a file without rows) the full
+        extract is written. Later runs re-fetch a
+        look-back window: from ``lookback_days`` (730 by default, two calendar
+        years) before the earliest of the series' last stored dates, or before
+        today if the file holds projections. The rows
+        are upserted on the key (series key and date; in the tidy shape the
+        dimensions and date): new rows are appended, changed values overwrite
+        stale ones, and stored history is kept. An unchanged file is left
+        untouched. An explicit ``start`` replaces the look-back. Use the same
+        key and filters on every run. The file is sorted by the key and has
+        the same bytes on every run, and a stored file with other columns
+        raises ``wrapkit.incremental.SchemaChangeError``.
 
-        Each run is one data request. To save it when nothing changed, check
-        :meth:`last_updated` first.
+        A second request follows in two cases. A series that is new to the
+        file is read from the file's first date. And when the ABS has moved a
+        series to another unit or reference period (a new reference year of
+        chain volumes, a new base of an index), the file's whole range is read
+        again, since every older value changed too. That shows by a new unit
+        or base period code, or by values that all moved by one factor. A
+        series whose values only moved in the same direction is read again
+        too, to be safe; see the README for the rule and what it misses. With
+        a ``start`` of your own there is no second request, and warnings name
+        the new series and the doubtful ones. When a ``start`` or ``end``
+        would leave two reference periods in the file, ``ValueError`` is
+        raised and the file is left as it is.
+
+        Each other run is one data request. To save it when nothing changed,
+        check :meth:`last_updated` first.
 
         Args:
             path (str | Path): CSV to create or update in place.
             flow (str): The dataflow.
             key (KeySpec): The key.
             lookback_days (int): Days re-fetched before the earliest of the
-                series' last stored dates.
+                series' last stored dates; every 365 days are one calendar
+                year.
             **kwargs (Any): Further :meth:`data` arguments (``start``,
                 ``end``, ``tidy``, ``labels``, ...); not ``wide``.
 
@@ -1030,19 +1069,167 @@ class ABS(BaseClient):
         path = Path(path)
         tidy = bool(kwargs.get("tidy"))
         _no_wide(kwargs)
-        options = {k: v for k, v in kwargs.items() if k not in {"tidy", "as_polars"}}
-        stored = path.exists() and path.stat().st_size > 0
-        if stored and options.get("start") is None:
-            options["start"] = _lookback_start(path, lookback_days, tidy=tidy)
-        long = self.data(flow, key, **options)
-        fresh = _to_tidy(long) if tidy else long
+        _check_target(path)
+        prior = _stored_rows(path, tidy=tidy)
+        options = dict(kwargs)
+        if not prior.empty and options.get("start") is None:
+            options["start"] = _lookback_start(prior, lookback_days, tidy=tidy)
+        fresh = self._fetch(flow, key, options)
         if fresh.empty:
-            if stored:
-                _log.info("%s is already up to date", path)
-            else:
+            if prior.empty:
                 _log.info("Nothing to write to %s", path)
+            else:
+                _log.info("No observations found; %s is left as it is", path)
             return fresh
-        return _apply_update(path, fresh, tidy=tidy)
+        _check_columns(path, prior, fresh)
+        if not prior.empty:
+            chosen = kwargs.get("start") is not None
+            fresh = self._completed(
+                path, flow, key, options, prior, fresh, chosen=chosen
+            )
+        return _apply_update(path, prior, fresh, tidy=tidy)
+
+    def _completed(
+        self,
+        path: Path,
+        flow: str,
+        key: KeySpec,
+        options: Mapping[str, Any],
+        prior: pd.DataFrame,
+        fresh: pd.DataFrame,
+        *,
+        chosen: bool,
+    ) -> pd.DataFrame:
+        """
+        This method adds the earlier rows that a look-back window lacks.
+
+        Args:
+            path (Path): The stored CSV.
+            flow (str): The dataflow.
+            key (KeySpec): The key.
+            options (Mapping[str, Any]): The :meth:`data` arguments of the
+                window.
+            prior (pd.DataFrame): The stored rows.
+            fresh (pd.DataFrame): The rows of the window.
+            chosen (bool): Whether the caller chose the start, which is then
+                kept.
+
+        Returns:
+            pd.DataFrame: The rows to store.
+
+        Raises:
+            ValueError: If the file would hold one series in two units or
+                reference periods.
+        """
+        tidy = bool(options.get("tidy"))
+        first, start = _dates(prior).min(), _first_day(options)
+        cut = start is not None and start > first
+        added = _added(prior, fresh, tidy=tidy) if cut else []
+        converted, unclear = _converted(prior, fresh, tidy=tidy)
+        if chosen:
+            _warn_cut_short(path, added, first)
+        elif cut and (converted or unclear or added):
+            if converted:
+                _log.warning(
+                    "The ABS gives %s in another unit or reference period than "
+                    "%s does: reading the whole range of the file again, from %s on",
+                    _names(converted), path, first.date(),
+                )  # fmt: skip
+            elif added:
+                _log.info(
+                    "Series new to %s: %s. Reading them from %s on",
+                    path, _names(added), first.date(),
+                )  # fmt: skip
+            if unclear and not converted:
+                _log.info(
+                    "The values of %s all moved in one direction: reading the series "
+                    "from %s on, in case the ABS moved it to a new reference period",
+                    _names(unclear), first.date(),
+                )  # fmt: skip
+            whole = {k: v for k, v in options.items() if k not in {"first_n", "last_n"}}
+            whole["start"] = first.date()
+            some = [*added, *unclear]
+            more = self._fetch(flow, key if converted else _series_key(some), whole)
+            if not converted and not more.empty:
+                more = more[_series(more, tidy=tidy).isin(some)]
+            fresh = _with_rows(fresh, more, tidy=tidy)
+            _check_columns(path, prior, fresh)
+            # With every row at hand: a revision that looked like a conversion
+            # in the window left the older values as they were.
+            converted, unclear = _converted(prior, fresh, tidy=tidy)
+        left = _left_behind(prior, fresh, converted, tidy=tidy)
+        if not left.empty:
+            msg = (
+                f"The ABS gives {_names(converted)} in another unit or reference "
+                f"period than {path} does (a new code, or values that all moved "
+                f"by one factor), and {len(left)} stored rows, from "
+                f"{left.min().date()} to {left.max().date()}, are not among the "
+                "rows fetched. The file would hold both, so it is left as it is. "
+                f"Run update_csv once with start='{first.date()}' and without end, "
+                "first_n and last_n. If the ABS no longer has those rows, write "
+                "to another file."
+            )
+            raise ValueError(msg)
+        if not _left_behind(prior, fresh, unclear, tidy=tidy).empty:
+            _warn_unclear(path, unclear, first)
+        return fresh
+
+
+def _first_day(options: Mapping[str, Any]) -> pd.Timestamp | None:
+    """
+    This function returns the first day that the ``start`` of a query asks for.
+
+    Args:
+        options (Mapping[str, Any]): The :meth:`ABS.data` arguments.
+
+    Returns:
+        pd.Timestamp | None: The day, or ``None`` without a start.
+    """
+    label = _bound(options.get("start"), "start")
+    return parse_period(label) if label else None
+
+
+def _warn_cut_short(
+    source: str | Path, series: Sequence[str], first: pd.Timestamp
+) -> None:
+    """
+    This function warns that a chosen ``start`` leaves out earlier rows of some series.
+
+    Args:
+        source (str | Path): The stored file (or a description of it).
+        series (Sequence[str]): The keys of the series; nothing is logged for
+            none.
+        first (pd.Timestamp): The first stored date.
+    """
+    if series:
+        _log.warning(
+            "Series new to %s, or in another unit or reference period than "
+            "there: %s. The start you gave leaves out their earlier rows; run "
+            "once with start='%s' to read them.",
+            source, _names(series), first.date(),
+        )  # fmt: skip
+
+
+def _warn_unclear(
+    source: str | Path, series: Sequence[str], first: pd.Timestamp
+) -> None:
+    """
+    This function warns that some series may be in another reference period than their earlier rows.
+
+    Args:
+        source (str | Path): The stored file (or a description of it).
+        series (Sequence[str]): The keys of the series; nothing is logged for
+            none.
+        first (pd.Timestamp): The first stored date.
+    """
+    if series:
+        _log.warning(
+            "The values of %s all moved in one direction. That is a revision, or "
+            "the ABS has moved the series to a new reference period, and then "
+            "%s has earlier rows in the old one. Run once with start='%s' to "
+            "read them all.",
+            _names(series), source, first.date(),
+        )  # fmt: skip
 
 
 def _count(value: int | None, name: str) -> str | None:
